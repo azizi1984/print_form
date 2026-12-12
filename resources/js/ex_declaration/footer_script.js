@@ -244,7 +244,18 @@ jQuery(function ($) {
                         }
                     },
                     error: function (xhr) {
-                        window.showToast('danger', 'เกิดข้อผิดพลาดในการลบข้อมูล กรุณาลองใหม่อีกครั้ง');
+                        const errMsg = (xhr.responseJSON && xhr.responseJSON.message)
+                            ? xhr.responseJSON.message
+                            : (xhr.statusText || 'เกิดข้อผิดพลาดในการลบข้อมูล กรุณาลองใหม่อีกครั้ง');
+                        if (xhr.status === 409 && typeof window.showAlertModal === 'function') {
+                            window.showAlertModal({
+                                title: 'ไม่สามารถลบเทมเพลตได้',
+                                message: errMsg,
+                                type: 'warning'
+                            });
+                        } else {
+                            window.showToast('danger', errMsg);
+                        }
                         console.error(xhr.responseText);
                     }
                 });

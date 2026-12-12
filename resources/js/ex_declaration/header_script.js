@@ -242,10 +242,18 @@ jQuery(function ($) {
                         setTimeout(() => location.reload(), 600);
                     },
                     error: function (xhr) {
-                        const errMsg = (xhr.responseJSON && xhr.responseJSON.message) 
-                            ? xhr.responseJSON.message 
+                        const errMsg = (xhr.responseJSON && xhr.responseJSON.message)
+                            ? xhr.responseJSON.message
                             : (xhr.statusText || 'เกิดข้อผิดพลาดในการลบข้อมูล');
-                        showToast('danger', errMsg);
+                        if (xhr.status === 409 && typeof window.showAlertModal === 'function') {
+                            window.showAlertModal({
+                                title: 'ไม่สามารถลบเทมเพลตได้',
+                                message: errMsg,
+                                type: 'warning'
+                            });
+                        } else {
+                            showToast('danger', errMsg);
+                        }
                         console.error(xhr.responseText);
                     }
                 });

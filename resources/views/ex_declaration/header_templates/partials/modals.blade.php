@@ -32,6 +32,34 @@
                         </button>
                     </div>
 
+                    <!-- Special Custom Str+Str Field -->
+                    <div class="modal-field-item p-2 mb-2 border rounded d-flex justify-content-between align-items-center" 
+                         data-field="custom_str_concat" 
+                         data-label="Custom Str+Str (ต่อฟิลด์ข้อมูล)"
+                         style="cursor: pointer; font-size: 12.5px; transition: all 0.2s; background-color: #eef2ff; border-color: #c7d2fe;">
+                        <span class="field-label-text">
+                            <i class="bi bi-link-45deg me-2" style="color: #4f46e5;"></i>
+                            <strong>Custom Str+Str (ต่อฟิลด์ข้อมูล)</strong>
+                        </span>
+                        <button type="button" class="btn btn-sm px-2 py-1 select-field-btn text-white" style="font-size: 11px; border-radius: 4px; background-color: #4f46e5; border-color: #4f46e5;">
+                            <i class="bi bi-plus-circle me-1"></i> Add
+                        </button>
+                    </div>
+
+                    <!-- Special Custom SUM Field -->
+                    <div class="modal-field-item p-2 mb-2 border rounded d-flex justify-content-between align-items-center" 
+                         data-field="custom_sum" 
+                         data-label="Custom SUM (รวมค่าตัวเลข)"
+                         style="cursor: pointer; font-size: 12.5px; transition: all 0.2s; background-color: #ecfdf5; border-color: #a7f3d0;">
+                        <span class="field-label-text">
+                            <i class="bi bi-calculator me-2" style="color: #059669;"></i>
+                            <strong>Custom SUM (รวมค่าตัวเลข)</strong>
+                        </span>
+                        <button type="button" class="btn btn-sm px-2 py-1 select-field-btn text-white" style="font-size: 11px; border-radius: 4px; background-color: #059669; border-color: #059669;">
+                            <i class="bi bi-plus-circle me-1"></i> Add
+                        </button>
+                    </div>
+
                     @foreach($fields as $field)
                         @php
                             $displayLabel = (!empty($field->app_showe) && !empty($field->app_showt)) 
@@ -103,6 +131,10 @@
         </div>
     </div>
 </div>
+
+<!-- Custom Str+Str & Custom SUM Modals -->
+@include('ex_declaration.header_templates.partials.custom_str_modal')
+@include('ex_declaration.header_templates.partials.custom_sum_modal')
 
 <!-- Unsaved Changes Warning Modal -->
 <div class="modal fade" id="unsavedWarningModal" tabindex="-1" aria-hidden="true" data-bs-backdrop="static">

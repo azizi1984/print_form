@@ -28,6 +28,24 @@
             <i class="bi bi-plus-circle text-warning"></i>
         </div>
 
+        <!-- Special Custom Str+Str Field -->
+        <div class="field-item" data-field="custom_str_concat" draggable="true" style="background-color: #eef2ff; border-color: #c7d2fe;">
+            <span>
+                <i class="bi bi-link-45deg me-2" style="color: #4f46e5;"></i>
+                <strong>Custom Str+Str (ต่อฟิลด์ข้อมูล)</strong>
+            </span>
+            <i class="bi bi-plus-circle" style="color: #4f46e5;"></i>
+        </div>
+
+        <!-- Special Custom SUM Field -->
+        <div class="field-item" data-field="custom_sum" draggable="true" style="background-color: #ecfdf5; border-color: #a7f3d0;">
+            <span>
+                <i class="bi bi-calculator me-2" style="color: #059669;"></i>
+                <strong>Custom SUM (รวมค่าตัวเลข)</strong>
+            </span>
+            <i class="bi bi-plus-circle" style="color: #059669;"></i>
+        </div>
+
         @foreach($fields as $field)
             <div class="field-item" data-field="{{ $field->field_name }}" draggable="true">
                 <span>

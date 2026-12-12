@@ -1,5 +1,10 @@
 @extends('layouts.app')
 
+@php
+    $currentUserProfile = Auth::user()->profile_id ?? 'ZZ00';
+    $isReadOnly = ($headerTemplate->profile_id === 'ZZ00' && $currentUserProfile !== 'ZZ00');
+@endphp
+
 @section('page-title', 'Layout Designer: ' . $headerTemplate->header_template_name . ' - ' . config('app.name', 'Print Form'))
 
 @push('styles')

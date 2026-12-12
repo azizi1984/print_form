@@ -237,6 +237,82 @@
         color: #ff1f48;
     }
 
+    .tp-badge-concat {
+        background-color: #6366f1;
+        border-color: #4f46e5;
+        color: #ffffff;
+    }
+
+    .tp-badge-concat .tp-badge-label {
+        cursor: pointer;
+    }
+
+    .custom-str-field-option:hover {
+        background-color: #eef2ff;
+        border-color: #6366f1 !important;
+    }
+
+    .custom-str-chip {
+        background-color: #6366f1;
+        color: #ffffff;
+        border-radius: 999px;
+        padding: 3px 10px;
+        font-size: 11.5px;
+        font-weight: 600;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+    }
+
+    .custom-str-chip .btn-remove-chip {
+        cursor: pointer;
+        opacity: 0.85;
+        font-size: 12px;
+    }
+
+    .custom-str-chip .btn-remove-chip:hover {
+        opacity: 1;
+        color: #fecdd3;
+    }
+
+    .tp-badge-sum {
+        background-color: #059669;
+        border-color: #047857;
+        color: #ffffff;
+    }
+
+    .tp-badge-sum .tp-badge-label {
+        cursor: pointer;
+    }
+
+    .custom-sum-field-option:hover {
+        background-color: #ecfdf5;
+        border-color: #059669 !important;
+    }
+
+    .custom-sum-chip {
+        background-color: #059669;
+        color: #ffffff;
+        border-radius: 999px;
+        padding: 3px 10px;
+        font-size: 11.5px;
+        font-weight: 600;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+    }
+
+    .custom-sum-chip .btn-remove-sum-chip {
+        cursor: pointer;
+        opacity: 0.85;
+        font-size: 12px;
+    }
+
+    .custom-sum-chip .btn-remove-sum-chip:hover {
+        opacity: 1;
+        color: #fecdd3;
+    }
+
     .grid-cell.drag-over {
         background-color: rgba(85, 110, 230, 0.15) !important;
         border: 2px dashed #556ee6 !important;

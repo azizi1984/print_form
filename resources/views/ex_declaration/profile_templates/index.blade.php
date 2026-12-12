@@ -181,11 +181,11 @@
                                 <i class="bi bi-diagram-3-fill text-primary me-2"></i>Template Mapping (ผูกความสัมพันธ์เทมเพลต)
                             </span>
                             <span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill px-2 py-1" style="font-size: 11px;">
-                                <i class="bi bi-shield-check me-1"></i>Same Profile ID
+                                <i class="bi bi-shield-check me-1"></i>Profile &amp; ส่วนกลาง (ZZ00)
                             </span>
                         </div>
                         <div class="form-text text-muted mb-3" style="font-size: 12px;">
-                            <i class="bi bi-info-circle me-1"></i>เลือกเทมเพลตที่มีสถานะ Active ใน Profile เดียวกันเพื่อนำมาประกอบเป็นเอกสารฉบับสมบูรณ์
+                            <i class="bi bi-info-circle me-1"></i>เลือกเทมเพลตที่มีสถานะ Active ของ Profile ตนเองหรือเทมเพลตมาตรฐานส่วนกลาง (ZZ00) เพื่อนำมาประกอบเป็นเอกสารฉบับสมบูรณ์
                         </div>
                         
                         <div class="row g-3">
@@ -196,7 +196,9 @@
                                 <select class="form-select" id="create_or_edit_header_template_id" name="header_template_id">
                                     <option value="">-- ไม่ระบุ (None) --</option>
                                     @foreach($headerTemplates as $ht)
-                                        <option value="{{ $ht->header_template_id }}">{{ $ht->header_template_name }}</option>
+                                        <option value="{{ $ht->header_template_id }}">
+                                            {{ $ht->header_template_name }}{{ ($ht->profile_id ?? '') === 'ZZ00' ? ' [ส่วนกลาง]' : '' }}
+                                        </option>
                                     @endforeach
                                 </select>
                                 <div class="form-text text-muted" style="font-size: 11px;">ส่วนหัวเอกสารใบขนสินค้า</div>
@@ -208,7 +210,9 @@
                                 <select class="form-select" id="create_or_edit_detail_template_id" name="detail_template_id">
                                     <option value="">-- ไม่ระบุ (None) --</option>
                                     @foreach($detailTemplates as $dt)
-                                        <option value="{{ $dt->detail_template_id }}">{{ $dt->detail_template_name }}</option>
+                                        <option value="{{ $dt->detail_template_id }}">
+                                            {{ $dt->detail_template_name }}{{ ($dt->profile_id ?? '') === 'ZZ00' ? ' [ส่วนกลาง]' : '' }}
+                                        </option>
                                     @endforeach
                                 </select>
                                 <div class="form-text text-muted" style="font-size: 11px;">ตารางรายการสินค้า</div>
@@ -220,7 +224,9 @@
                                 <select class="form-select" id="create_or_edit_footer_template_id" name="footer_template_id">
                                     <option value="">-- ไม่ระบุ (None) --</option>
                                     @foreach($footerTemplates as $ft)
-                                        <option value="{{ $ft->footer_template_id }}">{{ $ft->footer_template_name }}</option>
+                                        <option value="{{ $ft->footer_template_id }}">
+                                            {{ $ft->footer_template_name }}{{ ($ft->profile_id ?? '') === 'ZZ00' ? ' [ส่วนกลาง]' : '' }}
+                                        </option>
                                     @endforeach
                                 </select>
                                 <div class="form-text text-muted" style="font-size: 11px;">ส่วนท้ายและลายมือชื่อ</div>
