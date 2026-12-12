@@ -1,6 +1,5 @@
 import { defineConfig } from 'vite';
 import laravel from 'laravel-vite-plugin';
-import tailwindcss from '@tailwindcss/vite';
 
 export default defineConfig({
     plugins: [
@@ -11,11 +10,11 @@ export default defineConfig({
                 'resources/js/ex_declaration/script.js',
                 'resources/js/ex_declaration/header_script.js',
                 'resources/js/ex_declaration/detail_script.js',
-                'resources/js/ex_declaration/footer_script.js'
+                'resources/js/ex_declaration/footer_script.js',
+                'resources/js/ex_declaration/template-designer.js'
             ],
             refresh: true,
         }),
-        tailwindcss(),
     ],
     server: {
         host: '0.0.0.0',
