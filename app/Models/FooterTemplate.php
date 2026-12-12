@@ -21,4 +21,16 @@ class FooterTemplate extends Model
         'updated_by',
         'deleted_by',
     ];
+
+    public function items()
+    {
+        return $this->hasMany(FooterTemplateItem::class, 'footer_template_id', 'footer_template_id')
+            ->orderBy('cell_id')
+            ->orderBy('seq');
+    }
+
+    public function profileTemplates()
+    {
+        return $this->hasMany(ProfileTemplate::class, 'footer_template_id', 'footer_template_id');
+    }
 }

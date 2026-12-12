@@ -18,6 +18,7 @@ class SysfieldEx extends Model
     public const CACHE_TTL_SECONDS = 86400; // 24 hours
     public const CACHE_KEY_HEADER_FIELDS = 'sysfield_ex_header_fields';
     public const CACHE_KEY_DETAIL_FIELDS = 'sysfield_ex_detail_fields';
+    public const CACHE_KEY_FOOTER_FIELDS = 'sysfield_ex_footer_fields';
 
     /**
      * Model Boot Event: ล้างแคชโดยอัตโนมัติเมื่อมีการบันทึกหรือลบข้อมูลผ่าน Model (แนวทางที่ 3)
@@ -70,11 +71,30 @@ class SysfieldEx extends Model
     }
 
     /**
+     * ดึงรายการฟิลด์ส่วนท้าย (Footer Template: print1 IN ('F'))
+     * พร้อมระบบ Cache 24 ชม. และรองรับ Force Refresh (แนวทางที่ 1 & 2)
+     */
+    public static function getFooterFields(bool $forceRefresh = false)
+    {
+        if ($forceRefresh) {
+            Cache::forget(self::CACHE_KEY_FOOTER_FIELDS);
+        }
+
+        return Cache::remember(self::CACHE_KEY_FOOTER_FIELDS, self::CACHE_TTL_SECONDS, function () {
+            return static::whereIn('print1', ['F'])
+                ->where('app_show', 'Y')
+                ->orderBy('app_showt', 'asc')
+                ->get();
+        });
+    }
+
+    /**
      * สั่งล้าง Cache ของฟิลด์ sysfield_ex ทั้งหมด
      */
     public static function clearFieldsCache(): void
     {
         Cache::forget(self::CACHE_KEY_HEADER_FIELDS);
         Cache::forget(self::CACHE_KEY_DETAIL_FIELDS);
+        Cache::forget(self::CACHE_KEY_FOOTER_FIELDS);
     }
 }

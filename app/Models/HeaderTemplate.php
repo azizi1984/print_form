@@ -24,6 +24,13 @@ class HeaderTemplate extends Model
 
     public function items()
     {
-        return $this->hasMany(HeaderTemplateItem::class, 'header_template_id', 'header_template_id');
+        return $this->hasMany(HeaderTemplateItem::class, 'header_template_id', 'header_template_id')
+            ->orderBy('cell_id')
+            ->orderBy('seq');
+    }
+
+    public function profileTemplates()
+    {
+        return $this->hasMany(ProfileTemplate::class, 'header_template_id', 'header_template_id');
     }
 }

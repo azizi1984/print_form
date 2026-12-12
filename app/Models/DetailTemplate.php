@@ -24,6 +24,13 @@ class DetailTemplate extends Model
 
     public function items()
     {
-        return $this->hasMany(DetailTemplateItem::class, 'detail_template_id', 'detail_template_id');
+        return $this->hasMany(DetailTemplateItem::class, 'detail_template_id', 'detail_template_id')
+            ->orderBy('cell_id')
+            ->orderBy('seq');
+    }
+
+    public function profileTemplates()
+    {
+        return $this->hasMany(ProfileTemplate::class, 'detail_template_id', 'detail_template_id');
     }
 }
