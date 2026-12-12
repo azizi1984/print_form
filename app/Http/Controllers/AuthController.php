@@ -59,23 +59,33 @@ class AuthController extends Controller
     {
         $token = $request->input('token');
 
-    if (empty($token)) {
+        if (empty($token) || !is_string($token)) {
             return redirect('/login')->withErrors(['username' => 'Invalid or missing token.']);
         }
 
-        $user = User::where('temporary_token', $token)->where('status', Status::Active->value)->first();
+        $user = User::where('temporary_token', $token)
+            ->where('status', Status::Active->value)
+            ->first();
 
         if ($user) {
+            $isExpired = !$user->temporary_token_expires_at || now()->greaterThan($user->temporary_token_expires_at);
+
+            // ล้าง temporary token ทันทีไม่ว่าจะสำเร็จหรือหมดอายุ (One-time use)
+            $user->temporary_token = null;
+            $user->temporary_token_expires_at = null;
+            $user->save();
+
+            if ($isExpired) {
+                return redirect('/login')->withErrors(['username' => 'Temporary login token has expired. Please login again.']);
+            }
+
             Auth::login($user);
             $request->session()->regenerate();
 
-            $user->temporary_token = null;
-            $user->save();
-
             return redirect()->intended('dashboard');
         }
-        
-        return redirect('/login');
+
+        return redirect('/login')->withErrors(['username' => 'Invalid or expired token.']);
     }
 
 }

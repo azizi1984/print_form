@@ -16,18 +16,31 @@ class AuthController extends Controller
     public function login(Request $request)
     {
         $request->validate([
-            'app_code' => 'required',
-            'token' => 'required',
+            'app_code' => 'required|string',
+            'token' => 'required|string',
         ]);
 
         $partner = ApplicationPartner::where('application_id', $request->app_code)->first();
 
         if (!$partner) {
-            return response()->json(['message' => 'Application Partner not found'], 200);
+            return response()->json([
+                'status' => Status::InActive->value,
+                'message' => 'Invalid credentials',
+            ], 401);
         }
 
-        if ($request->token != $partner->token) {
-            return response()->json(['message' => 'Invalid credentials (token mismatch)'], 401);
+        $storedToken = (string) $partner->token;
+        $providedToken = (string) $request->token;
+        $isHashed = Hash::info($storedToken)['algo'] !== null;
+        $isValidToken = $isHashed
+            ? Hash::check($providedToken, $storedToken)
+            : hash_equals($storedToken, $providedToken);
+
+        if (!$isValidToken) {
+            return response()->json([
+                'status' => Status::InActive->value,
+                'message' => 'Invalid credentials',
+            ], 401);
         }
 
         $partner->tokens()->delete();
@@ -47,39 +60,36 @@ class AuthController extends Controller
     // 2. Refresh Token
     public function refreshToken(Request $request)
     {
-        // Debugging Token Resolution
         $tokenStr = $request->bearerToken();
         if (!$tokenStr) {
-             return response()->json(['message' => 'No Bearer Token sent'], 401);
+            return response()->json([
+                'status' => Status::InActive->value,
+                'message' => 'No Bearer Token sent',
+            ], 401);
         }
-        
-        // Manually find the token
+
         $accessToken = \Laravel\Sanctum\PersonalAccessToken::findToken($tokenStr);
         if (!$accessToken) {
-             return response()->json(['message' => 'Invalid Token'], 401);
+            return response()->json([
+                'status' => Status::InActive->value,
+                'message' => 'Invalid Token',
+            ], 401);
         }
-        
-        // Try to load the user
-        $user = $accessToken->tokenable;
-        
-        if (!$user) {
-             return response()->json([
-                 'message' => 'Token found but User (Partner) could not be loaded',
-                 'tokenable_type' => $accessToken->tokenable_type,
-                 'tokenable_id' => $accessToken->tokenable_id,
-                 'debug_primary_key_of_model' => (new \App\Models\ApplicationPartner)->getKeyName(),
-             ], 500);
+
+        $partner = $accessToken->tokenable;
+        if (!$partner) {
+            return response()->json([
+                'status' => Status::InActive->value,
+                'message' => 'Unable to resolve token owner',
+            ], 401);
         }
-        
 
         $accessToken->delete();
-        // Or if $request->user() works now:
-        // $request->user()->currentAccessToken()->delete();
 
-        // Create new token
-        $newToken = $user->createToken('Partner API Token Refreshed')->plainTextToken;
+        $newToken = $partner->createToken('Partner API Token Refreshed')->plainTextToken;
 
         return response()->json([
+            'status' => Status::Active->value,
             'message' => 'Token refreshed',
             'access_token' => $newToken,
             'token_type' => 'Bearer',
@@ -94,38 +104,36 @@ class AuthController extends Controller
         return response()->json(['message' => 'Logged out successfully']);
     }
 
-
-
     public function checkLogin(Request $request)
     {
-
         $request->validate([
-            'username' => 'required',
-            'password' => 'required',
-            'profile_id' => 'required',
+            'username' => 'required|string',
+            'password' => 'required|string',
+            'profile_id' => 'required|string',
         ]);
 
-
         if (Auth::attempt([
-            'username' => $request['username'], 
-            'password' => $request['password'], 
+            'username' => $request['username'],
+            'password' => $request['password'],
             'profile_id' => $request['profile_id'],
             'status' => Status::Active->value
         ])) {
             $user = Auth::user();
-            // $token = $user->createToken('Token Passport')->plainTextToken;
             $token = Hash::make(Str::random(125));
-            
+            $expiresInMinutes = 5;
+
             $user->temporary_token = $token;
+            $user->temporary_token_expires_at = now()->addMinutes($expiresInMinutes);
             $user->save();
 
             return response()->json([
                 'status' => 'success',
                 'message' => 'verify successful',
                 'access_token' => $token,
+                'expires_in' => $expiresInMinutes . ' minutes',
             ]);
         }
-            
+
         return response()->json([
             'status' => 'error',
             'message' => 'Username หรือ Password ไม่ถูกต้อง'

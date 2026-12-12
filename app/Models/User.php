@@ -32,6 +32,7 @@ class User extends Authenticatable
         'email',
         'password',
         'temporary_token',
+        'temporary_token_expires_at',
         'lsp_tax_no',
         'lsp_comp_nmt',
         'lsp',
@@ -66,6 +67,7 @@ class User extends Authenticatable
     protected $hidden = [
         'password',
         'remember_token',
+        'temporary_token',
     ];
 
     /**
@@ -77,6 +79,7 @@ class User extends Authenticatable
     {
         return [
             'email_verified_at' => 'datetime',
+            'temporary_token_expires_at' => 'datetime',
             'password' => 'hashed',
             'status' => 'integer',
         ];
