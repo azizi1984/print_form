@@ -25,21 +25,35 @@
                             <div class="fw-bold text-dark" style="font-size: 13px;">{{ Auth::user()->name ?? Auth::user()->username }}</div>
                             <small class="text-muted" style="font-size: 11.5px;">{{ Auth::user()->email ?? 'Active User' }}</small>
                         </li>
+                        @php
+                            $authUser = Auth::user();
+                            $canManageUsers = $authUser && ($authUser->hasAnyRole(['Super Admin', 'Admin']) || $authUser->hasAnyPermission(['users.view', 'UsersMenu', 'ViewUser']));
+                            $canManageRoles = $authUser && ($authUser->hasAnyRole(['Super Admin', 'Admin']) || $authUser->hasAnyPermission(['roles.view', 'RolesMenu', 'ViewRole', 'RoleManagement', 'permissions.view', 'ViewPermission']));
+                        @endphp
+                        @if($canManageUsers)
                         <li>
                             <a class="dropdown-item d-flex align-items-center" href="{{ route('users.index') }}">
                                 <i class="bi bi-person me-2 text-muted"></i> Users Management
                             </a>
                         </li>
+                        @endif
+                        @if($canManageRoles)
                         <li>
                             <a class="dropdown-item d-flex align-items-center" href="{{ route('roles.index') }}">
                                 <i class="bi bi-shield-lock me-2 text-muted"></i> Roles & Permissions
                             </a>
                         </li>
+                        @endif
+                        @if($canManageUsers || $canManageRoles)
                         <li><hr class="dropdown-divider my-1"></li>
+                        @endif
                         <li>
-                            <a class="dropdown-item d-flex align-items-center text-danger" href="{{ route('logout') }}">
-                                <i class="bi bi-box-arrow-right me-2"></i> Logout
-                            </a>
+                            <form method="POST" action="{{ route('logout') }}" class="m-0">
+                                @csrf
+                                <button type="submit" class="dropdown-item d-flex align-items-center text-danger w-100 border-0 bg-transparent">
+                                    <i class="bi bi-box-arrow-right me-2"></i> Logout
+                                </button>
+                            </form>
                         </li>
                     </ul>
                 </div>
@@ -55,52 +69,68 @@
                     <i class="bi bi-speedometer2"></i> Dashboard
                 </a>
             </li>
+            @canany(['ProfileTemplateMenu', 'HeaderTemplateMenu', 'DetailTemplateMenu', 'FooterTemplateMenu'])
             <li class="nav-item dropdown">
                 <a class="nav-link dropdown-toggle {{ request()->is('ex-declaration*') ? 'active' : '' }}" href="#" id="exportDeclarationDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
                     <i class="bi bi-file-earmark-text"></i> Export Declaration
                 </a>
 
                 <ul class="dropdown-menu" aria-labelledby="exportDeclarationDropdown">
+                    @can('ProfileTemplateMenu')
                     <li>
                         <a class="dropdown-item d-flex align-items-center {{ request()->routeIs('profile-template*') ? 'active' : '' }}" href="{{ route('profile-template') }}">
                             <i class="bi bi-file-earmark-person me-2 text-muted"></i> Profile Template
                         </a>
                     </li>
+                    @endcan
+                    @can('HeaderTemplateMenu')
                     <li>
                         <a class="dropdown-item d-flex align-items-center {{ request()->routeIs('header-template*') ? 'active' : '' }}" href="{{ route('header-template') }}">
                             <i class="bi bi-layout-text-window me-2 text-muted"></i> Header Template
                         </a>
                     </li>
+                    @endcan
+                    @can('DetailTemplateMenu')
                     <li>
                         <a class="dropdown-item d-flex align-items-center {{ request()->routeIs('detail-template*') ? 'active' : '' }}" href="{{ route('detail-template') }}">
                             <i class="bi bi-table me-2 text-muted"></i> Detail Template
                         </a>
                     </li>
+                    @endcan
+                    @can('FooterTemplateMenu')
                     <li>
                         <a class="dropdown-item d-flex align-items-center {{ request()->routeIs('footer-template*') ? 'active' : '' }}" href="{{ route('footer-template') }}">
                             <i class="bi bi-layout-text-window-reverse me-2 text-muted"></i> Footer Template
                         </a>
                     </li>
+                    @endcan
                 </ul>
             </li>
+            @endcanany
+            @if($canManageUsers || $canManageRoles)
             <li class="nav-item dropdown">
                 <a class="nav-link dropdown-toggle {{ request()->is('users*') || request()->is('roles*') || request()->is('permissions*') ? 'active' : '' }}" href="#" id="systemSettingsDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
                     <i class="bi bi-gear"></i> System Settings
                 </a>
 
                 <ul class="dropdown-menu" aria-labelledby="systemSettingsDropdown">
+                    @if($canManageUsers)
                     <li>
                         <a class="dropdown-item d-flex align-items-center {{ request()->is('users*') ? 'active' : '' }}" href="{{ route('users.index') }}">
                             <i class="bi bi-people me-2 text-muted"></i> Users List
                         </a>
                     </li>
+                    @endif
+                    @if($canManageRoles)
                     <li>
                         <a class="dropdown-item d-flex align-items-center {{ request()->is('roles*') || request()->is('permissions*') ? 'active' : '' }}" href="{{ route('roles.index') }}">
                             <i class="bi bi-shield-check me-2 text-muted"></i> Roles & Permissions
                         </a>
                     </li>
+                    @endif
                 </ul>
             </li>
+            @endif
         </ul>
     </div>
 </div>
