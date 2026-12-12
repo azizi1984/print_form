@@ -17,9 +17,6 @@
     <div class="card border-0 shadow-sm rounded-4 mb-3">
         <div class="card-body py-3 px-4 d-flex flex-wrap justify-content-between align-items-center gap-3">
             <div class="d-flex align-items-center gap-3">
-                <a href="{{ route('detail-template') }}" class="btn btn-outline-secondary btn-sm px-3 rounded-pill shadow-xs" id="btnBack">
-                    <i class="bi bi-arrow-left me-1"></i> Back
-                </a>
                 <div>
                     <div class="d-flex align-items-center gap-2">
                         <h5 class="fw-bold text-dark mb-0">Layout Designer: {{ $detailTemplate->detail_template_name }}</h5>

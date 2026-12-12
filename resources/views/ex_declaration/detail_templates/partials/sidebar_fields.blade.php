@@ -63,14 +63,17 @@
         @endforeach
     </div>
 
-    @if(!($isReadOnly ?? false))
     <div class="mt-4 pt-3 border-top d-grid gap-2">
-        <button class="btn btn-outline-danger btn-sm" id="btnClearCell">
-            <i class="bi bi-eraser me-1"></i> Clear Selected Cell
-        </button>
-        <button class="btn btn-outline-secondary btn-sm" id="btnResetAll">
-            <i class="bi bi-arrow-counterclockwise me-1"></i> Reset Form
-        </button>
+        @if(!($isReadOnly ?? false))
+            <button type="button" class="btn btn-outline-danger btn-sm" id="btnClearCell">
+                <i class="bi bi-eraser me-1"></i> Clear Selected Cell
+            </button>
+            <button type="button" class="btn btn-outline-secondary btn-sm" id="btnResetAll">
+                <i class="bi bi-arrow-counterclockwise me-1"></i> Reset Form
+            </button>
+        @endif
+        <a href="{{ route('detail-template') }}" class="btn btn-secondary btn-sm" id="btnBack">
+            <i class="bi bi-arrow-left me-1"></i> Back
+        </a>
     </div>
-    @endif
 </div>
