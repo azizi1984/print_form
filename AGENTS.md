@@ -13,6 +13,7 @@ The AI agent is explicitly authorized to run the following diagnostic and status
 
 ## Git Workflow Rules (ข้อกำหนดการทำงานกับ Git)
 - **Automatic Commit on Push:** เมื่อผู้ใช้มีคำสั่ง `git push` ให้ดำเนินการทำ `git commit` ให้ด้วยเสมอ โดยต้องแยก commit ออกจากกันตาม function หรือ module อย่างชัดเจน ก่อนที่จะรันคำสั่ง `git push`
+- **Automatic Push on Commit:** เมื่อผู้ใช้มีคำสั่ง `git commit` หลังจากที่ทำการ commit code เรียบร้อยแล้ว (โดยแยก commit ตาม function หรือ module อย่างชัดเจน) ให้สั่ง `git push` ไปยัง remote repository ต่อได้ทันที
 - **Commit Separation:** ห้ามรวมการแก้ไขหลาย function/feature ที่ไม่เกี่ยวข้องกันไว้ใน commit เดียว ให้ทำการ `git add` และ `git commit` แยกทีละส่วนตามหน้าที่การทำงาน (function/module)
 - **No Unsolicited Push:** ห้ามสั่ง `git push` หรือ `git commit` เองโดยพลการหากผู้ใช้ไม่ได้สั่งหรือร้องขอ
 
