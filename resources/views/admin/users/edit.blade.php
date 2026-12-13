@@ -100,6 +100,13 @@
                                     @endforeach
                                 @endif
                             </select>
+                            @if(!empty($directPermissionsCount))
+                                <small class="text-warning d-block mt-1">
+                                    <i class="bi bi-exclamation-circle me-1"></i>พบสิทธิ์คงค้าง (Direct Permissions) {{ $directPermissionsCount }} รายการ — หากไม่เลือก Role และกดบันทึก ระบบจะยกเลิกสิทธิ์คงค้างทั้งหมด
+                                </small>
+                            @else
+                                <small class="text-muted d-block mt-1">หากไม่กำหนด Role และกดบันทึก ระบบจะยกเลิกสิทธิ์การใช้งานทั้งหมดของผู้ใช้นี้</small>
+                            @endif
                         </div>
                     </div>
 

@@ -315,9 +315,10 @@ class UserController extends Controller
         $user = User::findOrFail($id);
         $roles = Role::orderBy('name')->pluck('name', 'name')->all();
         $userRole = $user->roles->pluck('name', 'name')->first();
+        $directPermissionsCount = $user->getDirectPermissions()->count();
         $profiles = Profile::where('status', Status::Active->value)->orderBy('profile_id')->get();
 
-        return view('admin.users.edit', compact('user', 'roles', 'userRole', 'profiles'));
+        return view('admin.users.edit', compact('user', 'roles', 'userRole', 'directPermissionsCount', 'profiles'));
     }
 
     /**
@@ -413,7 +414,14 @@ class UserController extends Controller
             $user->update($updateData);
 
             if ($request->exists('role')) {
-                $user->syncRoles(!empty($validated['role']) ? [$validated['role']] : []);
+                if (!empty($validated['role'])) {
+                    $user->syncRoles([$validated['role']]);
+                } else {
+                    // กรณีไม่ได้กำหนด User Role ให้ยกเลิก Role และ Direct Permissions ที่อาจคงค้างอยู่ทั้งหมดของ User
+                    $user->syncRoles([]);
+                    $user->syncPermissions([]);
+                }
+
                 app(PermissionRegistrar::class)->forgetCachedPermissions();
             }
 
