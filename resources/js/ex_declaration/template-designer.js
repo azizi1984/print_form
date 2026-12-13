@@ -982,6 +982,15 @@ export function initTemplateDesigner(config) {
         });
     }
 
+    // Browser beforeunload protection
+    function handleBeforeUnload(e) {
+        if (isDirty) {
+            e.preventDefault();
+            e.returnValue = '';
+        }
+    }
+    window.addEventListener('beforeunload', handleBeforeUnload);
+
     // Back button navigation protection (Dirty check)
     if (btnBack) {
         btnBack.addEventListener('click', function (e) {
@@ -993,13 +1002,14 @@ export function initTemplateDesigner(config) {
         });
     }
 
-    // Browser beforeunload protection
-    window.addEventListener('beforeunload', function (e) {
-        if (isDirty) {
-            e.preventDefault();
-            e.returnValue = '';
-        }
-    });
+    // Confirm leave button inside unsaved warning modal (bypass browser Leave site? dialog)
+    const btnConfirmLeave = document.getElementById('btnConfirmLeave');
+    if (btnConfirmLeave) {
+        btnConfirmLeave.addEventListener('click', function () {
+            isDirty = false;
+            window.removeEventListener('beforeunload', handleBeforeUnload);
+        });
+    }
 
     // --- HTML5 Drag and Drop Handlers ---
     fields.forEach(field => {

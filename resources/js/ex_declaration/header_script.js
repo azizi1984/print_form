@@ -1,13 +1,15 @@
 import jQuery from 'jquery';
 import 'datatables.net-bs5';
 
-// Assign jQuery to window globally
-window.$ = window.jQuery = jQuery;
+// Assign jQuery to window globally only if not already set
+if (!window.jQuery) {
+    window.$ = window.jQuery = jQuery;
+}
 
-jQuery(function ($) {
-    var tableEl = $('#header_declaration');
+const initHeaderTemplatePage = ($) => {
+    const tableEl = $('#header_declaration');
 
-    if (tableEl.length > 0) {
+    if (tableEl.length > 0 && !$.fn.DataTable.isDataTable(tableEl)) {
         tableEl.DataTable({
             pageLength: 10,
             lengthMenu: [[10, 25, 50, 100], [10, 25, 50, 100]],
@@ -32,16 +34,51 @@ jQuery(function ($) {
         });
     }
 
+    const notifyToast = (type, message) => {
+        if (typeof window.showToast === 'function') {
+            window.showToast(type, message);
+        }
+    };
+
     // จัดการ Event เมื่อเปิด Modal Create / Edit
     const createOrEditModal = document.getElementById('createOrEditModal');
-    if (createOrEditModal) {
+    if (createOrEditModal && !createOrEditModal.dataset.bound) {
+        createOrEditModal.dataset.bound = 'true';
+
+        const formEl = document.getElementById('createOrEditForm');
+        const btnSave = document.getElementById('btnSavecreateOrEdit');
+        const defaultSaveBtnHtml = btnSave ? btnSave.innerHTML : '';
+
+        const resetModalState = () => {
+            if (formEl) formEl.reset();
+            const errorAlert = document.getElementById('modalErrorAlert');
+            const errorMessageEl = document.getElementById('modalErrorMessage');
+            if (errorAlert) {
+                errorAlert.classList.add('d-none');
+            }
+            if (errorMessageEl) {
+                errorMessageEl.textContent = '';
+            }
+            if (btnSave) {
+                btnSave.disabled = false;
+                btnSave.innerHTML = defaultSaveBtnHtml;
+            }
+        };
+
         createOrEditModal.addEventListener('show.bs.modal', function (event) {
-            const button = event.relatedTarget;
+            const rawTarget = event.relatedTarget;
+            const button = rawTarget
+                ? (rawTarget.closest('[data-bs-toggle="modal"]') || rawTarget)
+                : null;
             const errorAlert = document.getElementById('modalErrorAlert');
             const errorMessageEl = document.getElementById('modalErrorMessage');
             if (errorAlert) {
                 errorAlert.classList.add('d-none');
                 if (errorMessageEl) errorMessageEl.textContent = '';
+            }
+            if (btnSave) {
+                btnSave.disabled = false;
+                btnSave.innerHTML = defaultSaveBtnHtml;
             }
 
             if (button) {
@@ -72,116 +109,123 @@ jQuery(function ($) {
                     if (labelEl) labelEl.innerHTML = '<i class="bi bi-layout-text-window me-2 text-primary"></i>Create Header Template';
                     if (subtitleEl) subtitleEl.textContent = 'กำหนดชื่อและรายละเอียดเทมเพลตส่วนหัวเอกสาร (Header Template) สำหรับใบขนสินค้าขาออก';
                     document.getElementById('wrapper_created_at').style.display = 'none';
-                    document.getElementById('createOrEditForm').reset();
+                    if (formEl) formEl.reset();
                     document.getElementById('create_or_edit_header_template_id').value = '';
                     document.getElementById('create_or_edit_status').value = '1';
                 }
             }
         });
 
+        createOrEditModal.addEventListener('hidden.bs.modal', resetModalState);
+
         const btnCancel = document.getElementById('btnCancelcreateOrEdit');
         if (btnCancel) {
-            btnCancel.addEventListener('click', function () {
-                document.getElementById('createOrEditForm').reset();
-                const errorAlert = document.getElementById('modalErrorAlert');
-                if (errorAlert) {
-                    errorAlert.classList.add('d-none');
-                }
-            });
+            btnCancel.addEventListener('click', resetModalState);
         }
 
-        const btnSave = document.getElementById('btnSavecreateOrEdit');
-        if (btnSave) {
-            btnSave.addEventListener('click', function () {
-                const mode = document.getElementById('action_mode').value;
-                const id = document.getElementById('create_or_edit_header_template_id').value;
-                const name = document.getElementById('create_or_edit_header_template_name').value;
-                const desc = document.getElementById('create_or_edit_description').value;
-                const status = document.getElementById('create_or_edit_status').value;
+        const handleSave = () => {
+            if (!btnSave || btnSave.disabled) return;
 
-                const errorAlert = document.getElementById('modalErrorAlert');
-                const errorMessageEl = document.getElementById('modalErrorMessage');
+            const mode = document.getElementById('action_mode').value;
+            const id = document.getElementById('create_or_edit_header_template_id').value;
+            const name = document.getElementById('create_or_edit_header_template_name').value;
+            const desc = document.getElementById('create_or_edit_description').value;
+            const status = document.getElementById('create_or_edit_status').value;
 
-                if (!name.trim()) {
+            const errorAlert = document.getElementById('modalErrorAlert');
+            const errorMessageEl = document.getElementById('modalErrorMessage');
+
+            if (!name.trim()) {
+                if (errorAlert && errorMessageEl) {
+                    errorMessageEl.textContent = 'กรุณาระบุชื่อ Header Template Name';
+                    errorAlert.classList.remove('d-none');
+                } else {
+                    notifyToast('danger', 'กรุณาระบุชื่อ Header Template Name');
+                }
+                document.getElementById('create_or_edit_header_template_name').focus();
+                return;
+            }
+
+            let url = '/ex-declaration/header-template';
+            let method = 'POST';
+
+            if (mode === 'edit' && id) {
+                url = `/ex-declaration/header-template/${id}`;
+                method = 'PUT';
+            }
+
+            btnSave.disabled = true;
+            btnSave.innerHTML = '<span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span> กำลังบันทึก...';
+
+            if (errorAlert) {
+                errorAlert.classList.add('d-none');
+            }
+
+            $.ajax({
+                url: url,
+                type: "POST",
+                data: {
+                    _method: method,
+                    _token: $('meta[name="csrf-token"]').attr('content'),
+                    header_template_name: name.trim(),
+                    description: desc,
+                    status: status
+                },
+                success: function (res) {
+                    notifyToast('success', res.message || 'บันทึกข้อมูลเรียบร้อยแล้ว');
+                    const modalInstance = window.bootstrap
+                        ? window.bootstrap.Modal.getInstance(createOrEditModal)
+                        : null;
+                    if (modalInstance) modalInstance.hide();
+                    setTimeout(() => location.reload(), 600);
+                },
+                error: function (xhr) {
+                    let msg = 'เกิดข้อผิดพลาดในการบันทึกข้อมูล กรุณาลองใหม่อีกครั้ง';
+                    if (xhr.responseJSON) {
+                        if (xhr.responseJSON.errors) {
+                            const keys = Object.keys(xhr.responseJSON.errors);
+                            if (keys.length > 0) {
+                                msg = xhr.responseJSON.errors[keys[0]][0];
+                            }
+                        } else if (xhr.responseJSON.message) {
+                            msg = xhr.responseJSON.message;
+                        }
+                    }
+
                     if (errorAlert && errorMessageEl) {
-                        errorMessageEl.textContent = 'กรุณาระบุชื่อ Header Template Name';
+                        errorMessageEl.textContent = msg;
                         errorAlert.classList.remove('d-none');
                     } else {
-                        showToast('danger', 'กรุณาระบุชื่อ Header Template Name');
+                        notifyToast('danger', msg);
                     }
-                    document.getElementById('create_or_edit_header_template_name').focus();
-                    return;
+
+                    console.error(xhr.responseText);
+                    btnSave.disabled = false;
+                    btnSave.innerHTML = defaultSaveBtnHtml;
                 }
+            });
+        };
 
-                let url = '/ex-declaration/header-template';
-                let method = 'POST';
+        if (btnSave) {
+            btnSave.addEventListener('click', handleSave);
+        }
 
-                if (mode === 'edit' && id) {
-                    url = `/ex-declaration/header-template/${id}`;
-                    method = 'PUT';
-                }
-
-                const originalHtml = btnSave.innerHTML;
-                btnSave.disabled = true;
-                btnSave.innerHTML = '<span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span> กำลังบันทึก...';
-
-                if (errorAlert) {
-                    errorAlert.classList.add('d-none');
-                }
-
-                $.ajax({
-                    url: url,
-                    type: "POST",
-                    data: {
-                        _method: method,
-                        _token: $('meta[name="csrf-token"]').attr('content'),
-                        header_template_name: name.trim(),
-                        description: desc,
-                        status: status
-                    },
-                    success: function (res) {
-                        showToast('success', res.message || 'บันทึกข้อมูลเรียบร้อยแล้ว');
-                        const modalInstance = window.bootstrap ? window.bootstrap.Modal.getInstance(createOrEditModal) : null;
-                        if (modalInstance) modalInstance.hide();
-                        setTimeout(() => location.reload(), 600);
-                    },
-                    error: function (xhr) {
-                        let msg = 'เกิดข้อผิดพลาดในการบันทึกข้อมูล กรุณาลองใหม่อีกครั้ง';
-                        if (xhr.responseJSON) {
-                            if (xhr.responseJSON.errors) {
-                                const keys = Object.keys(xhr.responseJSON.errors);
-                                if (keys.length > 0) {
-                                    msg = xhr.responseJSON.errors[keys[0]][0];
-                                }
-                            } else if (xhr.responseJSON.message) {
-                                msg = xhr.responseJSON.message;
-                            }
-                        }
-
-                        if (errorAlert && errorMessageEl) {
-                            errorMessageEl.textContent = msg;
-                            errorAlert.classList.remove('d-none');
-                        } else {
-                            showToast('danger', msg);
-                        }
-
-                        console.error(xhr.responseText);
-                        btnSave.disabled = false;
-                        btnSave.innerHTML = originalHtml;
-                    }
-                });
+        if (formEl) {
+            formEl.addEventListener('submit', function (e) {
+                e.preventDefault();
+                handleSave();
             });
         }
     }
 
     // จัดการ Event เมื่อกดปุ่ม Copy (ใช้ Bootstrap Confirm Modal)
-    $('#header_declaration tbody').on('click', '.copy-btn', function (e) {
+    $('#header_declaration tbody').off('click.headerCopy').on('click.headerCopy', '.copy-btn', function (e) {
         e.preventDefault();
         const id = $(this).attr('data-id');
 
         if (!id) return;
 
-        showConfirmModal({
+        window.showConfirmModal({
             title: 'ยืนยันการคัดลอกเทมเพลต',
             message: 'คุณต้องการคัดลอก (Duplicate) แม่แบบนี้เพื่อสร้างเทมเพลตใหม่ใช่หรือไม่?',
             iconClass: 'bi-copy text-success',
@@ -189,7 +233,7 @@ jQuery(function ($) {
             confirmBtnClass: 'btn-success',
             confirmText: 'คัดลอก',
             onConfirm: function () {
-                showToast('primary', 'กำลังดำเนินการคัดลอกเทมเพลต...');
+                notifyToast('primary', 'กำลังดำเนินการคัดลอกเทมเพลต...');
 
                 $.ajax({
                     url: `/ex-declaration/header-template/${id}/copy`,
@@ -198,14 +242,14 @@ jQuery(function ($) {
                         _token: $('meta[name="csrf-token"]').attr('content')
                     },
                     success: function (res) {
-                        showToast('success', res.message || 'คัดลอกเทมเพลตสำเร็จเรียบร้อยแล้ว');
+                        notifyToast('success', res.message || 'คัดลอกเทมเพลตสำเร็จเรียบร้อยแล้ว');
                         setTimeout(() => location.reload(), 600);
                     },
                     error: function (xhr) {
-                        const errMsg = (xhr.responseJSON && xhr.responseJSON.message) 
-                            ? xhr.responseJSON.message 
+                        const errMsg = (xhr.responseJSON && xhr.responseJSON.message)
+                            ? xhr.responseJSON.message
                             : (xhr.statusText || 'เกิดข้อผิดพลาดในการคัดลอกข้อมูล');
-                        showToast('danger', errMsg);
+                        notifyToast('danger', errMsg);
                         console.error(xhr.responseText);
                     }
                 });
@@ -214,13 +258,13 @@ jQuery(function ($) {
     });
 
     // จัดการ Event เมื่อกดปุ่ม Delete (ใช้ Bootstrap Confirm Modal)
-    $('#header_declaration tbody').on('click', '.delete-btn', function (e) {
+    $('#header_declaration tbody').off('click.headerDelete').on('click.headerDelete', '.delete-btn', function (e) {
         e.preventDefault();
         const id = $(this).attr('data-id');
 
         if (!id) return;
 
-        showConfirmModal({
+        window.showConfirmModal({
             title: 'ยืนยันการลบเทมเพลต',
             message: 'คุณแน่ใจหรือไม่ว่าต้องการลบแม่แบบนี้? (สามารถกู้คืนได้ผ่านระบบ Soft Delete)',
             iconClass: 'bi-trash-fill text-danger',
@@ -228,7 +272,7 @@ jQuery(function ($) {
             confirmBtnClass: 'btn-danger',
             confirmText: 'ลบข้อมูล',
             onConfirm: function () {
-                showToast('primary', 'กำลังลบเทมเพลต...');
+                notifyToast('primary', 'กำลังลบเทมเพลต...');
 
                 $.ajax({
                     url: `/ex-declaration/header-template/${id}`,
@@ -238,7 +282,7 @@ jQuery(function ($) {
                         _token: $('meta[name="csrf-token"]').attr('content')
                     },
                     success: function (res) {
-                        showToast('success', res.message || 'ลบเทมเพลตเรียบร้อยแล้ว');
+                        notifyToast('success', res.message || 'ลบเทมเพลตเรียบร้อยแล้ว');
                         setTimeout(() => location.reload(), 600);
                     },
                     error: function (xhr) {
@@ -252,7 +296,7 @@ jQuery(function ($) {
                                 type: 'warning'
                             });
                         } else {
-                            showToast('danger', errMsg);
+                            notifyToast('danger', errMsg);
                         }
                         console.error(xhr.responseText);
                     }
@@ -260,4 +304,10 @@ jQuery(function ($) {
             }
         });
     });
-});
+};
+
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', () => initHeaderTemplatePage(jQuery));
+} else {
+    initHeaderTemplatePage(jQuery);
+}
