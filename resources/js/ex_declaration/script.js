@@ -263,7 +263,18 @@ const initProfileTemplatePage = ($) => {
                         }
                     },
                     error: function (xhr) {
-                        notifyToast('danger', 'เกิดข้อผิดพลาดในการลบข้อมูล กรุณาลองใหม่อีกครั้ง');
+                        const errMsg = (xhr.responseJSON && xhr.responseJSON.message)
+                            ? xhr.responseJSON.message
+                            : 'เกิดข้อผิดพลาดในการลบข้อมูล กรุณาลองใหม่อีกครั้ง';
+                        if ((xhr.status === 409 || xhr.status === 403) && typeof window.showAlertModal === 'function') {
+                            window.showAlertModal({
+                                title: 'ไม่สามารถลบเทมเพลตได้',
+                                message: errMsg,
+                                type: 'warning'
+                            });
+                        } else {
+                            notifyToast('danger', errMsg);
+                        }
                         console.error(xhr.responseText);
                     }
                 });

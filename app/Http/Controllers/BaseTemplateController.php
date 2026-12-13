@@ -118,11 +118,17 @@ abstract class BaseTemplateController extends Controller
     public function store(Request $request): JsonResponse
     {
         $nameField = $this->nameField();
+        $label = $this->templateLabel();
 
         $request->validate([
             $nameField => 'required|string|max:255',
             'description' => 'nullable|string|max:255',
             'status' => 'required|in:0,1',
+        ], [
+            "{$nameField}.required" => "กรุณาระบุชื่อ {$label}",
+            "{$nameField}.max" => "ชื่อ {$label} ต้องมีความยาวไม่เกิน 255 ตัวอักษร",
+            'status.required' => 'กรุณาเลือกสถานะการใช้งาน',
+            'status.in' => 'สถานะการใช้งานไม่ถูกต้อง',
         ]);
 
         $data = $request->only([$nameField, 'description', 'status']);
@@ -135,7 +141,7 @@ abstract class BaseTemplateController extends Controller
 
         return response()->json([
             'success' => true,
-            'message' => 'Created successfully',
+            'message' => "สร้าง {$label} สำเร็จ",
             'data' => $template,
         ], 201);
     }
@@ -143,23 +149,29 @@ abstract class BaseTemplateController extends Controller
     public function update(Request $request, $id): JsonResponse
     {
         $nameField = $this->nameField();
+        $label = $this->templateLabel();
 
         $request->validate([
             $nameField => 'required|string|max:255',
             'description' => 'nullable|string|max:255',
             'status' => 'required|in:0,1',
+        ], [
+            "{$nameField}.required" => "กรุณาระบุชื่อ {$label}",
+            "{$nameField}.max" => "ชื่อ {$label} ต้องมีความยาวไม่เกิน 255 ตัวอักษร",
+            'status.required' => 'กรุณาเลือกสถานะการใช้งาน',
+            'status.in' => 'สถานะการใช้งานไม่ถูกต้อง',
         ]);
 
         $template = $this->findAccessibleTemplate($id);
 
         if (!$template) {
-            return response()->json(['success' => false, 'message' => 'ไม่พบข้อมูลเทมเพลต'], 404);
+            return response()->json(['success' => false, 'message' => "ไม่พบข้อมูล {$label}"], 404);
         }
 
         if (!$this->canModifyTemplate($template)) {
             return response()->json([
                 'success' => false,
-                'message' => 'ไม่อนุญาตให้แก้ไขเทมเพลตมาตรฐานส่วนกลาง (กรุณาคัดลอกเทมเพลตเพื่อสร้างเป็นของท่านเองก่อน)',
+                'message' => "ไม่อนุญาตให้แก้ไข {$label} มาตรฐานส่วนกลาง (กรุณาคัดลอกเทมเพลตเพื่อสร้างเป็นของท่านเองก่อน)",
             ], 403);
         }
 
@@ -171,34 +183,35 @@ abstract class BaseTemplateController extends Controller
 
             return response()->json([
                 'success' => true,
-                'message' => 'Updated successfully',
+                'message' => "อัปเดต {$label} สำเร็จ",
                 'data' => $template,
             ]);
         } catch (\Exception $e) {
-            Log::error("Failed to update {$this->templateLabel()}: " . $e->getMessage(), [
+            Log::error("Failed to update {$label}: " . $e->getMessage(), [
                 'template_id' => $id,
                 'exception' => $e,
             ]);
 
             return response()->json([
                 'success' => false,
-                'message' => 'เกิดข้อผิดพลาดในการอัปเดตเทมเพลต',
+                'message' => "เกิดข้อผิดพลาดในการอัปเดต {$label} กรุณาลองใหม่อีกครั้ง",
             ], 500);
         }
     }
 
     public function destroy($id): JsonResponse
     {
+        $label = $this->templateLabel();
         $template = $this->findAccessibleTemplate($id);
 
         if (!$template) {
-            return response()->json(['success' => false, 'message' => 'ไม่พบข้อมูลเทมเพลต'], 404);
+            return response()->json(['success' => false, 'message' => "ไม่พบข้อมูล {$label}"], 404);
         }
 
         if (!$this->canModifyTemplate($template)) {
             return response()->json([
                 'success' => false,
-                'message' => 'ไม่อนุญาตให้ลบเทมเพลตมาตรฐานส่วนกลาง',
+                'message' => "ไม่อนุญาตให้ลบ {$label} มาตรฐานส่วนกลาง",
             ], 403);
         }
 
@@ -216,7 +229,7 @@ abstract class BaseTemplateController extends Controller
 
             return response()->json([
                 'success' => false,
-                'message' => "ไม่สามารถลบ {$this->templateLabel()} นี้ได้ เนื่องจากกำลังถูกใช้งานอยู่ใน Profile Template: {$profileNames} (กรุณายกเลิกการผูกหรือลบ Profile Template ดังกล่าวก่อน)",
+                'message' => "ไม่สามารถลบ {$label} นี้ได้ เนื่องจากกำลังถูกใช้งานอยู่ใน Profile Template: {$profileNames} (กรุณายกเลิกการผูกหรือลบ Profile Template ดังกล่าวก่อน)",
                 'in_use_by' => $usedProfiles,
             ], 409);
         }
@@ -225,15 +238,16 @@ abstract class BaseTemplateController extends Controller
         $template->save();
         $template->delete();
 
-        return response()->json(['success' => true, 'message' => 'Deleted successfully']);
+        return response()->json(['success' => true, 'message' => "ลบ {$label} สำเร็จ"]);
     }
 
     public function copy($id): JsonResponse
     {
+        $label = $this->templateLabel();
         $template = $this->findAccessibleTemplate($id, ['items']);
 
         if (!$template) {
-            return response()->json(['success' => false, 'message' => 'ไม่พบข้อมูลเทมเพลต'], 404);
+            return response()->json(['success' => false, 'message' => "ไม่พบข้อมูล {$label}"], 404);
         }
 
         $nameField = $this->nameField();
@@ -272,19 +286,19 @@ abstract class BaseTemplateController extends Controller
 
             return response()->json([
                 'success' => true,
-                'message' => 'Copied successfully',
+                'message' => "คัดลอก {$label} สำเร็จ",
                 'data' => $newTemplate,
             ], 201);
         } catch (\Exception $e) {
             DB::rollBack();
-            Log::error("Failed to copy {$this->templateLabel()}: " . $e->getMessage(), [
+            Log::error("Failed to copy {$label}: " . $e->getMessage(), [
                 'template_id' => $id,
                 'exception' => $e,
             ]);
 
             return response()->json([
                 'success' => false,
-                'message' => 'เกิดข้อผิดพลาดในการคัดลอกเทมเพลต',
+                'message' => "เกิดข้อผิดพลาดในการคัดลอก {$label} กรุณาลองใหม่อีกครั้ง",
             ], 500);
         }
     }

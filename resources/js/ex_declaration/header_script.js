@@ -137,10 +137,10 @@ const initHeaderTemplatePage = ($) => {
 
             if (!name.trim()) {
                 if (errorAlert && errorMessageEl) {
-                    errorMessageEl.textContent = 'กรุณาระบุชื่อ Header Template Name';
+                    errorMessageEl.textContent = 'กรุณากรอกชื่อ Header Template Name';
                     errorAlert.classList.remove('d-none');
                 } else {
-                    notifyToast('danger', 'กรุณาระบุชื่อ Header Template Name');
+                    notifyToast('danger', 'กรุณากรอกชื่อ Header Template Name');
                 }
                 document.getElementById('create_or_edit_header_template_name').focus();
                 return;
@@ -227,13 +227,12 @@ const initHeaderTemplatePage = ($) => {
 
         window.showConfirmModal({
             title: 'ยืนยันการคัดลอกเทมเพลต',
-            message: 'คุณต้องการคัดลอก (Duplicate) แม่แบบนี้เพื่อสร้างเทมเพลตใหม่ใช่หรือไม่?',
+            message: 'คุณต้องการคัดลอก Header Template นี้เพื่อสร้างเทมเพลตใหม่ใช่หรือไม่?',
+            type: 'success',
             iconClass: 'bi-copy text-success',
-            iconBgClass: 'bg-success-subtle',
-            confirmBtnClass: 'btn-success',
             confirmText: 'คัดลอก',
             onConfirm: function () {
-                notifyToast('primary', 'กำลังดำเนินการคัดลอกเทมเพลต...');
+                notifyToast('primary', 'กำลังคัดลอก Header Template...');
 
                 $.ajax({
                     url: `/ex-declaration/header-template/${id}/copy`,
@@ -242,13 +241,17 @@ const initHeaderTemplatePage = ($) => {
                         _token: $('meta[name="csrf-token"]').attr('content')
                     },
                     success: function (res) {
-                        notifyToast('success', res.message || 'คัดลอกเทมเพลตสำเร็จเรียบร้อยแล้ว');
-                        setTimeout(() => location.reload(), 600);
+                        if (res.success !== false) {
+                            notifyToast('success', res.message || 'คัดลอก Header Template สำเร็จ');
+                            setTimeout(() => location.reload(), 600);
+                        } else {
+                            notifyToast('danger', res.message || 'เกิดข้อผิดพลาดในการคัดลอกข้อมูล กรุณาลองใหม่อีกครั้ง');
+                        }
                     },
                     error: function (xhr) {
                         const errMsg = (xhr.responseJSON && xhr.responseJSON.message)
                             ? xhr.responseJSON.message
-                            : (xhr.statusText || 'เกิดข้อผิดพลาดในการคัดลอกข้อมูล');
+                            : 'เกิดข้อผิดพลาดในการคัดลอกข้อมูล กรุณาลองใหม่อีกครั้ง';
                         notifyToast('danger', errMsg);
                         console.error(xhr.responseText);
                     }
@@ -266,13 +269,12 @@ const initHeaderTemplatePage = ($) => {
 
         window.showConfirmModal({
             title: 'ยืนยันการลบเทมเพลต',
-            message: 'คุณแน่ใจหรือไม่ว่าต้องการลบแม่แบบนี้? (สามารถกู้คืนได้ผ่านระบบ Soft Delete)',
+            message: 'คุณแน่ใจหรือไม่ว่าต้องการลบ Header Template นี้? (สามารถกู้คืนได้ผ่านระบบ Soft Delete)',
+            type: 'danger',
             iconClass: 'bi-trash-fill text-danger',
-            iconBgClass: 'bg-danger-subtle',
-            confirmBtnClass: 'btn-danger',
             confirmText: 'ลบข้อมูล',
             onConfirm: function () {
-                notifyToast('primary', 'กำลังลบเทมเพลต...');
+                notifyToast('primary', 'กำลังลบ Header Template...');
 
                 $.ajax({
                     url: `/ex-declaration/header-template/${id}`,
@@ -282,14 +284,18 @@ const initHeaderTemplatePage = ($) => {
                         _token: $('meta[name="csrf-token"]').attr('content')
                     },
                     success: function (res) {
-                        notifyToast('success', res.message || 'ลบเทมเพลตเรียบร้อยแล้ว');
-                        setTimeout(() => location.reload(), 600);
+                        if (res.success !== false) {
+                            notifyToast('success', res.message || 'ลบ Header Template สำเร็จ');
+                            setTimeout(() => location.reload(), 600);
+                        } else {
+                            notifyToast('danger', res.message || 'เกิดข้อผิดพลาดในการลบข้อมูล กรุณาลองใหม่อีกครั้ง');
+                        }
                     },
                     error: function (xhr) {
                         const errMsg = (xhr.responseJSON && xhr.responseJSON.message)
                             ? xhr.responseJSON.message
-                            : (xhr.statusText || 'เกิดข้อผิดพลาดในการลบข้อมูล');
-                        if (xhr.status === 409 && typeof window.showAlertModal === 'function') {
+                            : 'เกิดข้อผิดพลาดในการลบข้อมูล กรุณาลองใหม่อีกครั้ง';
+                        if ((xhr.status === 409 || xhr.status === 403) && typeof window.showAlertModal === 'function') {
                             window.showAlertModal({
                                 title: 'ไม่สามารถลบเทมเพลตได้',
                                 message: errMsg,
