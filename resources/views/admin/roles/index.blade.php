@@ -129,39 +129,16 @@
                                         @endcan
                                         @can('DeleteRole')
                                             @if(!in_array($role->name, ['Super Admin']))
-                                                <button type="button" class="btn-action btn-action-delete" data-bs-toggle="modal" data-bs-target="#deleteRoleModal{{ $role->id }}" title="Delete Role">
-                                                    <i class="bi bi-trash"></i>
-                                                </button>
+                                                <form action="{{ route('roles.destroy', $role->id) }}" method="POST" class="d-inline form-delete-role" data-role-name="{{ $role->name }}">
+                                                    @csrf
+                                                    @method('DELETE')
+                                                    <button type="submit" class="btn-action btn-action-delete" title="ลบบทบาท">
+                                                        <i class="bi bi-trash"></i>
+                                                    </button>
+                                                </form>
                                             @endif
                                         @endcan
                                     </div>
-
-                                    <!-- Delete Role Modal -->
-                                    @can('DeleteRole')
-                                        @if(!in_array($role->name, ['Super Admin']))
-                                            <div class="modal fade text-start" id="deleteRoleModal{{ $role->id }}" tabindex="-1" aria-hidden="true">
-                                                <div class="modal-dialog modal-dialog-centered modal-sm">
-                                                    <div class="modal-content border-0 shadow">
-                                                        <div class="modal-body text-center p-4">
-                                                            <div class="text-danger mb-3">
-                                                                <i class="bi bi-exclamation-circle" style="font-size: 3rem;"></i>
-                                                            </div>
-                                                            <h5 class="fw-bold mb-2">ยืนยันการลบ Role?</h5>
-                                                            <p class="text-muted small mb-4">คุณแน่ใจหรือว่าต้องการลบ Role <strong>"{{ $role->name }}"</strong>? การกระทำนี้ไม่สามารถย้อนกลับได้</p>
-                                                            <form action="{{ route('roles.destroy', $role->id) }}" method="POST">
-                                                                @csrf
-                                                                @method('DELETE')
-                                                                <div class="d-flex justify-content-center gap-2">
-                                                                    <button type="button" class="btn btn-light px-3" data-bs-dismiss="modal">ยกเลิก</button>
-                                                                    <button type="submit" class="btn btn-danger px-3">ยืนยันลบ</button>
-                                                                </div>
-                                                            </form>
-                                                        </div>
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        @endif
-                                    @endcan
                                 </td>
                             </tr>
                         @empty
@@ -191,6 +168,42 @@
 @endcan
 
 @push('scripts')
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            @if ($message = Session::get('success'))
+                if (typeof window.showToast === 'function') {
+                    window.showToast('success', @json($message));
+                }
+            @endif
+
+            @if ($message = Session::get('error'))
+                if (typeof window.showToast === 'function') {
+                    window.showToast('danger', @json($message));
+                }
+            @endif
+
+            document.querySelectorAll('.form-delete-role').forEach(function(form) {
+                form.addEventListener('submit', function(e) {
+                    e.preventDefault();
+                    const roleName = form.getAttribute('data-role-name') || 'บทบาทนี้';
+
+                    window.showConfirmModal({
+                        title: 'ยืนยันการลบบทบาท (Role)',
+                        message: `คุณแน่ใจหรือไม่ว่าต้องการลบบทบาท "${roleName}"? การกระทำนี้ไม่สามารถย้อนกลับได้`,
+                        type: 'danger',
+                        iconClass: 'bi-trash-fill text-danger',
+                        confirmText: 'ลบข้อมูล',
+                        onConfirm: function() {
+                            if (typeof window.showToast === 'function') {
+                                window.showToast('primary', 'กำลังลบบทบาท...');
+                            }
+                            form.submit();
+                        }
+                    });
+                });
+            });
+        });
+    </script>
     @include('admin.roles.partials.permission_scripts')
 @endpush
 @endsection

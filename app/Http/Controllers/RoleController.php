@@ -99,7 +99,7 @@ class RoleController extends Controller
         // Reset permission cache
         app(PermissionRegistrar::class)->forgetCachedPermissions();
 
-        return redirect()->route('roles.index')->with('success', 'สร้างบทบาทใหม่เรียบร้อยแล้ว');
+        return redirect()->route('roles.index')->with('success', 'สร้างบทบาท (Role) สำเร็จ');
     }
 
     /**
@@ -133,6 +133,10 @@ class RoleController extends Controller
             'name' => 'required|string|max:255|unique:roles,name,' . $role->id,
             'permissions' => 'nullable|array',
             'permissions.*' => 'string|exists:permissions,name',
+        ], [
+            'name.required' => 'กรุณากรอกชื่อบทบาท (Role Name)',
+            'name.unique' => 'ชื่อบทบาทนี้มีอยู่ในระบบแล้ว กรุณาใช้ชื่ออื่น',
+            'name.max' => 'ชื่อบทบาทต้องมีความยาวไม่เกิน 255 ตัวอักษร',
         ]);
 
         $role->name = trim($request->name);
@@ -154,7 +158,7 @@ class RoleController extends Controller
         // Reset permission cache
         app(PermissionRegistrar::class)->forgetCachedPermissions();
 
-        return redirect()->route('roles.index')->with('success', 'Role updated successfully.');
+        return redirect()->route('roles.index')->with('success', 'อัปเดตบทบาท (Role) สำเร็จ');
     }
 
     /**
@@ -168,7 +172,7 @@ class RoleController extends Controller
         // Reset permission cache
         app(PermissionRegistrar::class)->forgetCachedPermissions();
 
-        return redirect()->route('roles.index')->with('success', 'Role deleted successfully.');
+        return redirect()->route('roles.index')->with('success', 'ลบบทบาท (Role) สำเร็จ');
     }
 
     /**

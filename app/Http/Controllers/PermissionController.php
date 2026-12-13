@@ -51,12 +51,12 @@ class PermissionController extends Controller
         if ($request->ajax() || $request->wantsJson()) {
             return response()->json([
                 'success' => true,
-                'message' => 'เพิ่มสิทธิ์การใช้งานใหม่เรียบร้อยแล้ว',
+                'message' => 'สร้างสิทธิ์การใช้งานสำเร็จ',
             ]);
         }
 
         return redirect()->route('roles.index', ['tab' => 'permissions'])
-            ->with('success', 'เพิ่มสิทธิ์การใช้งาน "' . trim($request->name) . '" เรียบร้อยแล้ว');
+            ->with('success', 'สร้างสิทธิ์การใช้งาน "' . trim($request->name) . '" สำเร็จ');
     }
 
     /**
@@ -106,12 +106,12 @@ class PermissionController extends Controller
         if ($request->ajax() || $request->wantsJson()) {
             return response()->json([
                 'success' => true,
-                'message' => 'บันทึกการแก้ไขสิทธิ์เรียบร้อยแล้ว',
+                'message' => 'อัปเดตสิทธิ์การใช้งานสำเร็จ',
             ]);
         }
 
         return redirect()->route('roles.index', ['tab' => 'permissions'])
-            ->with('success', 'บันทึกการแก้ไขสิทธิ์ "' . $permission->name . '" เรียบร้อยแล้ว');
+            ->with('success', 'อัปเดตสิทธิ์การใช้งาน "' . $permission->name . '" สำเร็จ');
     }
 
     /**
@@ -133,7 +133,7 @@ class PermissionController extends Controller
         app(PermissionRegistrar::class)->forgetCachedPermissions();
 
         return redirect()->route('roles.index', ['tab' => 'permissions'])
-            ->with('success', 'ลบสิทธิ์ "' . $permissionName . '" เรียบร้อยแล้ว');
+            ->with('success', 'ลบสิทธิ์การใช้งาน "' . $permissionName . '" สำเร็จ');
     }
 
     /**

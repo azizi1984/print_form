@@ -41,7 +41,7 @@ class AuthController extends Controller
         }
         
         return back()->withErrors([
-            'username' => 'The provided credentials do not match our records.',
+            'username' => 'ชื่อผู้ใช้งาน รหัสผ่าน หรือ Profile ID ไม่ถูกต้อง',
         ])->onlyInput('username');
     }
 
@@ -60,7 +60,7 @@ class AuthController extends Controller
         $token = $request->input('token');
 
         if (empty($token) || !is_string($token)) {
-            return redirect('/login')->withErrors(['username' => 'Invalid or missing token.']);
+            return redirect('/login')->withErrors(['username' => 'ไม่พบ Token สำหรับเข้าสู่ระบบ หรือ Token ไม่ถูกต้อง']);
         }
 
         $hashedToken = hash('sha256', $token);
@@ -81,7 +81,7 @@ class AuthController extends Controller
             $user->save();
 
             if ($isExpired) {
-                return redirect('/login')->withErrors(['username' => 'Temporary login token has expired. Please login again.']);
+                return redirect('/login')->withErrors(['username' => 'ลิงก์เข้าสู่ระบบชั่วคราวหมดอายุแล้ว กรุณาเข้าสู่ระบบใหม่อีกครั้ง']);
             }
 
             Auth::login($user);
@@ -90,7 +90,7 @@ class AuthController extends Controller
             return redirect()->intended('dashboard');
         }
 
-        return redirect('/login')->withErrors(['username' => 'Invalid or expired token.']);
+        return redirect('/login')->withErrors(['username' => 'Token ไม่ถูกต้องหรือหมดอายุแล้ว']);
     }
 
 }
