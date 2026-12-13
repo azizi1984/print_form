@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Enums\Status;
 use App\Models\ApplicationPartner;
 use App\Models\User;
+use App\Models\Permission;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Spatie\Permission\Models\Role;
@@ -14,8 +15,11 @@ class ApplicationPartnerManagementTest extends TestCase
 {
     use RefreshDatabase;
 
-    private function createAdminUser(string $profileId = 'ZZ00', string $username = 'admin_partner_test'): User
-    {
+    private function createPartnerUser(
+        string $profileId = 'ZZ00',
+        string $username = 'admin_partner_test',
+        array $permissions = ['ApplicationPartners', 'CreateApplicationPartner', 'EditApplicationPartner']
+    ): User {
         $role = Role::firstOrCreate(['name' => 'Admin', 'guard_name' => 'web']);
 
         $user = User::create([
@@ -30,12 +34,20 @@ class ApplicationPartnerManagementTest extends TestCase
 
         $user->assignRole($role);
 
+        foreach ($permissions as $permissionName) {
+            Permission::firstOrCreate(['name' => $permissionName, 'guard_name' => 'web']);
+        }
+
+        if (! empty($permissions)) {
+            $user->givePermissionTo($permissions);
+        }
+
         return $user;
     }
 
     public function test_non_central_profile_user_cannot_access_application_partners_or_see_menu(): void
     {
-        $nonCentralAdmin = $this->createAdminUser('CUST1', 'non_central_admin');
+        $nonCentralAdmin = $this->createPartnerUser('CUST1', 'non_central_admin');
 
         ApplicationPartner::create([
             'application_id' => 'AP01',
@@ -89,9 +101,56 @@ class ApplicationPartnerManagementTest extends TestCase
             ->assertForbidden();
     }
 
+    public function test_permissions_control_menu_create_button_and_edit_button(): void
+    {
+        ApplicationPartner::create([
+            'application_id' => 'AP01',
+            'application_name' => 'Partner One',
+            'application_code' => 'PARTNER_ONE',
+            'token' => 'secret-token-001',
+            'status' => Status::Active->value,
+        ]);
+
+        // User in ZZ00 without ApplicationPartners permission
+        $noPermUser = $this->createPartnerUser('ZZ00', 'no_perm_user', []);
+        $this->actingAs($noPermUser)
+            ->get(route('dashboard'))
+            ->assertOk()
+            ->assertDontSee(route('application-partners.index'));
+        $this->actingAs($noPermUser)
+            ->get(route('application-partners.index'))
+            ->assertForbidden();
+
+        // User in ZZ00 with ONLY ApplicationPartners permission (no Create / Edit)
+        $viewOnlyUser = $this->createPartnerUser('ZZ00', 'view_only_user', ['ApplicationPartners']);
+        $this->actingAs($viewOnlyUser)
+            ->get(route('dashboard'))
+            ->assertOk()
+            ->assertSee(route('application-partners.index'));
+
+        $this->actingAs($viewOnlyUser)
+            ->get(route('application-partners.index'))
+            ->assertOk()
+            ->assertDontSee('Create Application Partner');
+
+        $jsonResponse = $this->actingAs($viewOnlyUser)
+            ->getJson(route('application-partners.index', ['draw' => 1, 'start' => 0, 'length' => 10]))
+            ->assertOk();
+
+        $this->assertStringNotContainsString(route('application-partners.edit', 'AP01'), $jsonResponse->json('data.0.action'));
+
+        $this->actingAs($viewOnlyUser)
+            ->get(route('application-partners.create'))
+            ->assertForbidden();
+
+        $this->actingAs($viewOnlyUser)
+            ->get(route('application-partners.edit', 'AP01'))
+            ->assertForbidden();
+    }
+
     public function test_admin_can_view_application_partners_index_and_fetch_datatables_json(): void
     {
-        $admin = $this->createAdminUser();
+        $admin = $this->createPartnerUser();
 
         ApplicationPartner::create([
             'application_id' => 'AP01',
@@ -124,7 +183,7 @@ class ApplicationPartnerManagementTest extends TestCase
 
     public function test_admin_can_create_application_partner_and_enforces_unique_id_and_code(): void
     {
-        $admin = $this->createAdminUser();
+        $admin = $this->createPartnerUser();
 
         $this->actingAs($admin)
             ->post(route('application-partners.store'), [
@@ -162,7 +221,7 @@ class ApplicationPartnerManagementTest extends TestCase
 
     public function test_admin_can_edit_and_update_application_partner(): void
     {
-        $admin = $this->createAdminUser();
+        $admin = $this->createPartnerUser();
 
         ApplicationPartner::create([
             'application_id' => 'AP01',

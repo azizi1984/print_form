@@ -11,9 +11,11 @@
             </h5>
             <small class="text-muted">รายการแอปพลิเคชันพันธมิตรทั้งหมดที่เชื่อมต่อ API กับระบบ</small>
         </div>
+        @can('CreateApplicationPartner')
         <a href="{{ route('application-partners.create') }}" class="btn btn-primary btn-sm px-3 shadow-sm rounded-pill">
             <i class="bi bi-plus-circle me-1"></i> Create Application Partner
         </a>
+        @endcan
     </div>
     <div class="card-body">
         @if ($message = Session::get('success'))
@@ -65,7 +67,7 @@
 
         @if ($message = Session::get('error'))
             if (typeof window.showToast === 'function') {
-                window.showToast('error', @json($message));
+                window.showToast('danger', @json($message));
             }
         @endif
 

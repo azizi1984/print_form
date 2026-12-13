@@ -108,7 +108,7 @@
                     }
                 } catch (err) {
                     if (typeof window.showToast === 'function') {
-                        window.showToast('error', 'ไม่สามารถคัดลอก Token ได้ กรุณาคัดลอกด้วยตนเอง');
+                        window.showToast('danger', 'ไม่สามารถคัดลอก Token ได้ กรุณาคัดลอกด้วยตนเอง');
                     }
                 }
             });

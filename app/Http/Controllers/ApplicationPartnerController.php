@@ -9,6 +9,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\Rule;
 
 class ApplicationPartnerController extends Controller
@@ -63,6 +64,7 @@ class ApplicationPartnerController extends Controller
             $query->orderBy($orderColumn, $orderDir);
 
             $partners = $query->skip($start)->take($length)->get();
+            $canEdit = $request->user()?->can('EditApplicationPartner') ?? false;
 
             $data = [];
             foreach ($partners as $index => $partner) {
@@ -108,13 +110,16 @@ class ApplicationPartnerController extends Controller
                     ? '<span class="text-muted" style="font-size: 13px;">' . $partner->updated_at->format('d/m/Y H:i') . '</span>'
                     : '<span class="text-muted">-</span>';
 
-                $editUrl = route('application-partners.edit', $partner->application_id);
-                $actionHtml = '
-                    <div class="d-flex justify-content-center align-items-center gap-1.5">
-                        <a href="' . $editUrl . '" class="btn-action btn-action-edit" title="แก้ไขข้อมูล Application Partner">
-                            <i class="bi bi-pencil-square"></i>
-                        </a>
-                    </div>';
+                $actionHtml = '<span class="text-muted small">-</span>';
+                if ($canEdit) {
+                    $editUrl = route('application-partners.edit', $partner->application_id);
+                    $actionHtml = '
+                        <div class="d-flex justify-content-center align-items-center gap-1.5">
+                            <a href="' . $editUrl . '" class="btn-action btn-action-edit" title="แก้ไขข้อมูล Application Partner">
+                                <i class="bi bi-pencil-square"></i>
+                            </a>
+                        </div>';
+                }
 
                 $data[] = [
                     'no' => $start + $index + 1,
@@ -204,13 +209,14 @@ class ApplicationPartnerController extends Controller
 
             return redirect()
                 ->route('application-partners.index')
-                ->with('success', 'สร้างข้อมูล Application Partner เรียบร้อยแล้ว');
+                ->with('success', 'สร้างข้อมูล Application Partner สำเร็จ');
         } catch (\Exception $e) {
             DB::rollBack();
+            Log::error('Failed to create application partner: ' . $e->getMessage(), ['exception' => $e]);
 
             return back()
                 ->withInput()
-                ->with('error', 'เกิดข้อผิดพลาดในการสร้างข้อมูล Application Partner: ' . $e->getMessage());
+                ->with('error', 'เกิดข้อผิดพลาดในการสร้างข้อมูล Application Partner กรุณาลองใหม่อีกครั้ง');
         }
     }
 
@@ -288,13 +294,17 @@ class ApplicationPartnerController extends Controller
 
             return redirect()
                 ->route('application-partners.index')
-                ->with('success', 'อัปเดตข้อมูล Application Partner เรียบร้อยแล้ว');
+                ->with('success', 'อัปเดตข้อมูล Application Partner สำเร็จ');
         } catch (\Exception $e) {
             DB::rollBack();
+            Log::error('Failed to update application partner: ' . $e->getMessage(), [
+                'application_id' => $applicationPartner,
+                'exception' => $e,
+            ]);
 
             return back()
                 ->withInput()
-                ->with('error', 'เกิดข้อผิดพลาดในการอัปเดตข้อมูล Application Partner: ' . $e->getMessage());
+                ->with('error', 'เกิดข้อผิดพลาดในการอัปเดตข้อมูล Application Partner กรุณาลองใหม่อีกครั้ง');
         }
     }
 }
