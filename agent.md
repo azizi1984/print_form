@@ -80,6 +80,17 @@ All contributions to this project must follow these backend and frontend standar
     * `window.showAlertModal(options)` / `window.showAlert(message, title, type)`: สำหรับ Alert Dialog แจ้งเตือนสำคัญแบบมีปุ่มตกลง
 * **Modular Blade Structure:**
   * หลีกเลี่ยงการสร้าง Monolithic Blade File ขนาดใหญ่ (เกิน 500 บรรทัด) ในหน้าที่มีความซับซ้อนสูง (เช่น Visual Designer / Template Manager) ให้แยกองค์ประกอบเป็น Partials ย่อยในโฟลเดอร์ `partials/` เสมอ (เช่น `grid_layout.blade.php`, `sidebar_fields.blade.php`, `modals.blade.php`, `scripts.blade.php`, `styles.blade.php`)
+* **General System CRUD UI Standard (User List Pattern):**
+  * สำหรับเมนูที่เกี่ยวกับการจัดการข้อมูลทั่วไปของระบบ (ไม่รวมหน้าจัดการ Template เช่น Header/Detail/Footer/Profile Template) ให้ใช้รูปแบบของหน้า **User List** (`resources/views/admin/users/*` และ `UserController`) เป็นมาตรฐานเดียวกันทั้งโปรเจค ดังนี้:
+    1. **Index Page (`index.blade.php`):**
+       * ใช้ `<div class="card border-0 shadow-sm rounded-4">` ที่มี `card-header bg-white py-3` แสดงไอคอน + ชื่อเมนู + คำอธิบายสั้นด้านซ้าย และปุ่ม Create (`btn btn-primary btn-sm px-3 shadow-sm rounded-pill`) ด้านขวา
+       * ใช้ **Server-Side DataTables AJAX** (`processing: true`, `serverSide: true`, `pagingType: 'full_numbers'`, Thai `language`) โดยคืน JSON รูปแบบ `draw`, `recordsTotal`, `recordsFiltered`, `data` จาก Controller `index()`
+       * แสดง Status ด้วย `badge-modern badge-success-modern` (Active) / `badge-modern badge-danger-modern` (Inactive) และปุ่ม Action ด้วย `.btn-action` (เช่น `.btn-action-edit`)
+       * รองรับ Session Flash Message (`success`/`error`) ทั้งใน Bootstrap Alert และ `window.showToast()`
+    2. **Create / Edit Pages (`create.blade.php`, `edit.blade.php`):**
+       * ใช้ Centered Card Layout (`row justify-content-center` -> `col-lg-9 col-xl-8` -> `card shadow-sm border-0 rounded-4`)
+       * Header มีปุ่ม Back (`btn-outline-secondary btn-sm rounded-pill px-3 me-3`), ไอคอนหัวข้อ (สี `text-primary` สำหรับ Create, `text-warning` สำหรับ Edit) และ Status Badge ในหน้า Edit
+       * Footer มีเส้นคั่น `pt-3 border-top` พร้อมปุ่ม Cancel (`btn-light px-4 rounded-pill`) และปุ่ม Submit (`btn-primary` สำหรับ Create, `btn-warning text-white` สำหรับ Edit)
 
 ---
 
