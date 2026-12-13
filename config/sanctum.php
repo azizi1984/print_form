@@ -47,7 +47,7 @@ return [
     |
     */
 
-    'expiration' => env('SANCTUM_EXPIRATION_MINUTES', null),
+    'expiration' => env('SANCTUM_EXPIRATION_MINUTES', 60),
 
     /*
     |--------------------------------------------------------------------------

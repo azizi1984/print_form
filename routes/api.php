@@ -5,10 +5,10 @@ use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\ProfileController;
 use App\Http\Controllers\Api\UserController;
 
-Route::post('application/login', [AuthController::class, 'login']);
-Route::post('application/checkLogin', [AuthController::class, 'checkLogin']);
+Route::post('application/login', [AuthController::class, 'login'])->middleware('throttle:api-login');
+Route::post('application/checkLogin', [AuthController::class, 'checkLogin'])->middleware('throttle:api-check-login');
 
-Route::middleware('auth:sanctum')->group(function () {
+Route::middleware(['auth:sanctum', 'partner.api'])->group(function () {
     // Auth
     Route::post('application/refreshToken', [AuthController::class, 'refreshToken']);
     Route::post('application/logout', [AuthController::class, 'logout']);

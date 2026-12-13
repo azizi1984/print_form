@@ -4,10 +4,10 @@ use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Response;
-use Illuminate\Auth\Events\ShouldRenderJsonWhen;
 use Illuminate\Auth\AuthenticationException;
+use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 use App\Enums\Status;
+use App\Http\Middleware\EnsureApplicationPartner;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -28,6 +28,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'role' => \Spatie\Permission\Middleware\RoleMiddleware::class,
             'permission' => \Spatie\Permission\Middleware\PermissionMiddleware::class,
             'role_or_permission' => \Spatie\Permission\Middleware\RoleOrPermissionMiddleware::class,
+            'partner.api' => EnsureApplicationPartner::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
@@ -44,5 +45,20 @@ return Application::configure(basePath: dirname(__DIR__))
                     'message' => 'Token Expired or Invalid (Please Login)'
                 ], 401);
             }
+        });
+        $exceptions->respond(function (SymfonyResponse $response, Throwable $exception, Request $request) {
+            if ($response->getStatusCode() === 419) {
+                if ($request->expectsJson() || $request->is('api/*')) {
+                    return response()->json([
+                        'message' => 'เซสชันหมดอายุ กรุณารีเฟรชหน้าเว็บแล้วลองใหม่อีกครั้ง',
+                    ], 419);
+                }
+
+                return redirect()->route('login')
+                    ->withInput($request->only('username', 'profile_id'))
+                    ->with('session_expired', 'เซสชันหมดอายุ กรุณาเข้าสู่ระบบใหม่อีกครั้ง');
+            }
+
+            return $response;
         });
     })->create();

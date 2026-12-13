@@ -13,16 +13,24 @@ class ApplicationPartner extends Authenticatable
 
     protected $table = 'application_partners';
     protected $primaryKey = 'application_id';
+    public $incrementing = false;
+    protected $keyType = 'string';
+    public $timestamps = false;
 
     protected $fillable = [
         'application_id',
         'application_name',
         'application_code',
         'token',
+        'status',
     ];
 
     protected $hidden = [
         'token',
+    ];
+
+    protected $casts = [
+        'status' => 'integer',
     ];
 
     public function getAuthPassword()

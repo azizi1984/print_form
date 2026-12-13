@@ -21,7 +21,9 @@ Route::middleware('guest')->group(function () {
     Route::post('/login', [AuthController::class, 'login']);
 });
 
-Route::post('/redirect-login', [AuthController::class, 'autoLogin'])->name('auto-login');
+Route::post('/redirect-login', [AuthController::class, 'autoLogin'])
+    ->middleware('throttle:redirect-login')
+    ->name('auto-login');
 
 Route::middleware(['auth'])->group(function () {
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');

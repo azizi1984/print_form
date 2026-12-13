@@ -63,7 +63,12 @@ class AuthController extends Controller
             return redirect('/login')->withErrors(['username' => 'Invalid or missing token.']);
         }
 
-        $user = User::where('temporary_token', $token)
+        $hashedToken = hash('sha256', $token);
+
+        $user = User::where(function ($query) use ($hashedToken, $token) {
+            $query->where('temporary_token', $hashedToken)
+                ->orWhere('temporary_token', $token);
+        })
             ->where('status', Status::Active->value)
             ->first();
 

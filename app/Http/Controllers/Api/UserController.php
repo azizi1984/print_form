@@ -2,19 +2,39 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Enums\Status;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Api\DeleteUserRequest;
+use App\Http\Requests\Api\StoreUserRequest;
+use App\Http\Requests\Api\UpdateUserRequest;
+use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
-use App\Enums\Status;
-use App\Models\User;
 
 class UserController extends Controller
 {
-    public function getAllUsers()
+    public function getAllUsers(Request $request)
     {
+        if ($request->filled('per_page')) {
+            $perPage = max(1, min((int) $request->input('per_page'), 100));
+            $paginated = User::paginate($perPage);
+
+            return response()->json([
+                'status' => Status::Active->value,
+                'message' => 'get success',
+                'user' => $paginated->items(),
+                'pagination' => [
+                    'current_page' => $paginated->currentPage(),
+                    'per_page' => $paginated->perPage(),
+                    'total' => $paginated->total(),
+                    'last_page' => $paginated->lastPage(),
+                ],
+            ]);
+        }
+
         $user = User::all();
+
         return response()->json([
             'status' => Status::Active->value,
             'message' => 'get success',
@@ -22,16 +42,8 @@ class UserController extends Controller
         ]);
     }
 
-    public function store(Request $request)
+    public function store(StoreUserRequest $request)
     {
-        $request->validate([
-            'username' => 'required|string',
-            'password' => 'required|string',
-            'comp_tax' => 'required|string',
-            'profile_id' => 'required|string',
-            'service' => 'nullable|array',
-        ]);
-
         $user = User::where('username', $request->username)
             ->where('profile_id', $request->profile_id)
             ->first();
@@ -48,7 +60,7 @@ class UserController extends Controller
         try {
             $user = User::create([
                 'username' => $request->username,
-                'password' => Hash::make($request->password),
+                'password' => $request->password,
                 'firstname' => $request->firstname ?? '',
                 'lastname' => $request->lastname ?? '',
                 'email' => $request->email ?? '',
@@ -89,20 +101,13 @@ class UserController extends Controller
         }
     }
 
-    public function update(Request $request)
+    public function update(UpdateUserRequest $request)
     {
-        $request->validate([
-            'username' => 'required|string',
-            'profile_id' => 'required|string',
-            'password' => 'nullable|string',
-            'service' => 'nullable|array',
-        ]);
-
         $user = User::where('username', $request->username)
             ->where('profile_id', $request->profile_id)
             ->first();
 
-        if (!$user) {
+        if (! $user) {
             return response()->json([
                 'status' => Status::InActive->value,
                 'message' => 'Cannot update user. Please check user username or profile id',
@@ -111,18 +116,32 @@ class UserController extends Controller
 
         DB::beginTransaction();
         try {
-            $user->update([
-                'password' => $request->filled('password') ? Hash::make($request->password) : $user->password,
-                'firstname' => isset($request->firstname) ? $request->firstname : $user->firstname,
-                'lastname' => isset($request->lastname) ? $request->lastname : $user->lastname,
-                'comp_tax' => isset($request->comp_tax) ? $request->comp_tax : $user->comp_tax,
-                'email' => isset($request->email) ? $request->email : $user->email,
-                'status' => isset($request->status) ? $request->status : $user->status,
-                'lsp_tax_no' => isset($request->lsp_tax_no) ? $request->lsp_tax_no : $user->lsp_tax_no,
-                'lsp_comp_nmt' => isset($request->lsp_comp_nmt) ? $request->lsp_comp_nmt : $user->lsp_comp_nmt,
-                'lsp' => isset($request->lsp) ? $request->lsp : $user->lsp,
-                'remark' => isset($request->remark) ? $request->remark : $user->remark,
-            ]);
+            $updateData = [
+                'firstname' => $request->has('firstname') ? $request->firstname : $user->firstname,
+                'lastname' => $request->has('lastname') ? $request->lastname : $user->lastname,
+                'comp_tax' => $request->has('comp_tax') ? $request->comp_tax : $user->comp_tax,
+                'email' => $request->has('email') ? $request->email : $user->email,
+                'status' => $request->has('status') ? $request->status : $user->status,
+                'lsp_tax_no' => $request->has('lsp_tax_no') ? $request->lsp_tax_no : $user->lsp_tax_no,
+                'lsp_comp_nmt' => $request->has('lsp_comp_nmt') ? $request->lsp_comp_nmt : $user->lsp_comp_nmt,
+                'lsp' => $request->has('lsp') ? $request->lsp : $user->lsp,
+                'remark' => $request->has('remark') ? $request->remark : $user->remark,
+            ];
+
+            if ($request->filled('password')) {
+                $updateData['password'] = $request->password;
+            }
+
+            if ($request->has('status') && (int) $request->status === Status::InActive->value) {
+                $updateData['temporary_token'] = null;
+                $updateData['temporary_token_expires_at'] = null;
+            }
+
+            $user->update($updateData);
+
+            if ($request->has('status') && (int) $request->status === Status::InActive->value) {
+                $user->tokens()->delete();
+            }
 
             if ($request->has('service')) {
                 $permissions = collect($request->input('service'))->flatten()->filter()->values()->toArray();
@@ -151,18 +170,13 @@ class UserController extends Controller
         }
     }
 
-    public function destroy(Request $request)
+    public function destroy(DeleteUserRequest $request)
     {
-        $request->validate([
-            'username' => 'required|string',
-            'profile_id' => 'required|string',
-        ]);
-
-        $user = User::where('username', $request->username)
-            ->where('profile_id', $request->profile_id)
+        $user = User::where('username', $request->input('username'))
+            ->where('profile_id', $request->input('profile_id'))
             ->first();
 
-        if (!$user) {
+        if (! $user) {
             return response()->json([
                 'status' => Status::InActive->value,
                 'message' => 'Cannot delete user. Please check user username or profile id',
@@ -171,18 +185,22 @@ class UserController extends Controller
 
         DB::beginTransaction();
         try {
+            $user->temporary_token = null;
+            $user->temporary_token_expires_at = null;
+            $user->save();
+            $user->tokens()->delete();
             $user->delete();
             DB::commit();
 
             return response()->json([
                 'status' => Status::Active->value,
-                'message' => 'delete success'
+                'message' => 'delete success',
             ]);
         } catch (\Exception $e) {
             DB::rollBack();
             Log::error('API Error deleting user: ' . $e->getMessage(), [
-                'username' => $request->username,
-                'profile_id' => $request->profile_id,
+                'username' => $request->input('username'),
+                'profile_id' => $request->input('profile_id'),
                 'exception' => $e,
             ]);
 

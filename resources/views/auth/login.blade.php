@@ -50,6 +50,12 @@
 
                                 <form action="{{ route('login') }}" method="POST"> 
                                     @csrf 
+                                    @if (session('session_expired'))
+                                        <div class="alert alert-warning border-0 small py-2 px-3 mb-3 d-flex align-items-center rounded-3">
+                                            <i class="bi bi-clock-history me-2"></i> {{ session('session_expired') }}
+                                        </div>
+                                    @endif
+
                                     @error('username')
                                         <div class="alert alert-danger border-0 small py-2 px-3 mb-3 d-flex align-items-center rounded-3">
                                             <i class="bi bi-exclamation-circle-fill me-2"></i> {{ $message }}
@@ -57,12 +63,12 @@
                                     @enderror
 
                                     <div class="form-floating mb-3">
-                                        <input type="text" class="form-control" id="profile_id" name="profile_id" placeholder="Profile ID" required>
+                                        <input type="text" class="form-control" id="profile_id" name="profile_id" value="{{ old('profile_id') }}" placeholder="Profile ID" required>
                                         <label for="profile_id"><i class="bi bi-building me-1 text-muted"></i> Profile ID</label>
                                     </div>
 
                                     <div class="form-floating mb-3">
-                                        <input type="text" class="form-control" id="username" name="username" placeholder="Username" required>
+                                        <input type="text" class="form-control" id="username" name="username" value="{{ old('username') }}" placeholder="Username" required>
                                         <label for="username"><i class="bi bi-person me-1 text-muted"></i> Username</label>
                                     </div>
 
