@@ -78,6 +78,15 @@ All contributions to this project must follow these backend and frontend standar
     * `window.showConfirmModal({ title, message, type, confirmText, cancelText, onConfirm, onCancel })`: สำหรับ Confirmation Dialog ยืนยันการทำรายการ เช่น ลบข้อมูล, คัดลอก, รีเซ็ต
     * `window.showConfirm(options)`: สำหรับ Confirmation แบบ Promise คืนค่า `boolean` เพื่อใช้ร่วมกับ async/await
     * `window.showAlertModal(options)` / `window.showAlert(message, title, type)`: สำหรับ Alert Dialog แจ้งเตือนสำคัญแบบมีปุ่มตกลง
+  * **Unified Thai CRUD Message & Alert Standard (มาตรฐานข้อความแจ้งเตือนภาษาไทยเหมือนหน้า Profile Template ทั้งระบบ):**
+    * ข้อความแจ้งเตือนและ Validation จาก Backend/Frontend สำหรับทุกหน้า CRUD และ Template ต้องเป็น **ภาษาไทยทั้งหมด** ในรูปแบบเดียวกัน:
+      * Create สำเร็จ: `"สร้าง <ชื่อโมดูล> สำเร็จ"` (Toast `success`)
+      * Update สำเร็จ: `"อัปเดต <ชื่อโมดูล> สำเร็จ"` (Toast `success`)
+      * Delete สำเร็จ: `"ลบ <ชื่อโมดูล> สำเร็จ"` (Toast `success`)
+      * Copy สำเร็จ: `"คัดลอก <ชื่อโมดูล> สำเร็จ"` (Toast `success`)
+      * Validation ใน Modal: แสดงใน `#modalErrorAlert` (`alert-danger`) ด้วยข้อความภาษาไทย เช่น `"กรุณากรอกชื่อ ..."` / `"กรุณาระบุชื่อ ..."`
+      * การยืนยันก่อนลบ/คัดลอก: ใช้ `window.showConfirmModal({ title, message, type: 'danger'|'success', iconClass, confirmText, onConfirm })` พร้อม Toast สถานะกำลังดำเนินการ (`type: 'primary'`)
+      * ข้อผิดพลาดเชิงธุรกิจที่ต้องเตือนชัด (เช่น HTTP `409 Conflict` ข้อมูลถูกอ้างอิงอยู่ หรือ `403 Forbidden` ห้ามแก้/ลบส่วนกลาง `ZZ00`): แสดงผ่าน `window.showAlertModal({ title, message, type: 'warning' })` ส่วน Error ทั่วไปแสดงผ่าน `window.showToast('danger', errMsg)`
 * **Modular Blade Structure:**
   * หลีกเลี่ยงการสร้าง Monolithic Blade File ขนาดใหญ่ (เกิน 500 บรรทัด) ในหน้าที่มีความซับซ้อนสูง (เช่น Visual Designer / Template Manager) ให้แยกองค์ประกอบเป็น Partials ย่อยในโฟลเดอร์ `partials/` เสมอ (เช่น `grid_layout.blade.php`, `sidebar_fields.blade.php`, `modals.blade.php`, `scripts.blade.php`, `styles.blade.php`)
 * **General System CRUD UI Standard (User List Pattern):**
