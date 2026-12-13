@@ -11,9 +11,11 @@
             </h5>
             <small class="text-muted">รายการผู้ใช้งานทั้งหมดในระบบและการจัดการสิทธิ์</small>
         </div>
+        @can('CreateUserlist')
         <a href="{{ route('users.create') }}" class="btn btn-primary btn-sm px-3 shadow-sm rounded-pill">
             <i class="bi bi-person-plus me-1"></i> Create New User
         </a>
+        @endcan
     </div>
     <div class="card-body">
         @if ($message = Session::get('success'))
@@ -64,7 +66,7 @@
 
         @if ($message = Session::get('error'))
             if (typeof window.showToast === 'function') {
-                window.showToast('error', @json($message));
+                window.showToast('danger', @json($message));
             }
         @endif
 
@@ -127,11 +129,14 @@
 
             window.showConfirmModal({
                 title: 'ยืนยันการลบผู้ใช้งาน',
-                message: `คุณต้องการลบผู้ใช้งาน "${userName}" ใช่หรือไม่?`,
+                message: `คุณแน่ใจหรือไม่ว่าต้องการลบผู้ใช้งาน "${userName}"? (สามารถกู้คืนได้ผ่านระบบ Soft Delete)`,
                 type: 'danger',
                 iconClass: 'bi-trash-fill text-danger',
-                confirmText: 'ลบผู้ใช้',
+                confirmText: 'ลบข้อมูล',
                 onConfirm: function() {
+                    if (typeof window.showToast === 'function') {
+                        window.showToast('primary', 'กำลังลบผู้ใช้งาน...');
+                    }
                     form.submit();
                 }
             });

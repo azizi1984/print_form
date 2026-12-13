@@ -6,11 +6,13 @@ use App\Enums\Status;
 use App\Models\Profile;
 use App\Models\User;
 use Illuminate\Contracts\View\View;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\Rule;
 use Spatie\Permission\Models\Role;
@@ -18,6 +20,59 @@ use Spatie\Permission\PermissionRegistrar;
 
 class UserController extends Controller
 {
+    private const CENTRAL_PROFILE_ID = 'ZZ00';
+
+    /**
+     * ดึงรหัส profile_id ของผู้ใช้งานที่เข้าสู่ระบบอยู่ปัจจุบัน
+     */
+    private function currentUserProfileId(): string
+    {
+        return strtoupper(trim((string) (auth()->user()?->profile_id ?? '')));
+    }
+
+    /**
+     * ตรวจสอบว่าผู้ใช้งานปัจจุบันอยู่ในโปรไฟล์ส่วนกลาง (ZZ00) หรือไม่
+     */
+    private function isCentralProfileUser(): bool
+    {
+        return $this->currentUserProfileId() === self::CENTRAL_PROFILE_ID;
+    }
+
+    /**
+     * จำกัดขอบเขต Query ให้แสดงเฉพาะผู้ใช้งานที่อยู่ใน profile_id เดียวกัน
+     * ยกเว้นผู้ใช้งานที่อยู่ใน profile_id ZZ00 ที่สามารถเห็นได้ทุกผู้ใช้งาน
+     */
+    private function applyProfileScope(Builder $query): Builder
+    {
+        if ($this->isCentralProfileUser()) {
+            return $query;
+        }
+
+        $currentProfileId = $this->currentUserProfileId();
+        if ($currentProfileId === '') {
+            return $query->whereRaw('1 = 0');
+        }
+
+        return $query->where('profile_id', $currentProfileId);
+    }
+
+    /**
+     * ตรวจสอบสิทธิ์การเข้าถึงผู้ใช้งานเป้าหมายตาม profile_id
+     */
+    private function ensureCanAccessUser(User $targetUser): void
+    {
+        if ($this->isCentralProfileUser()) {
+            return;
+        }
+
+        $currentProfileId = $this->currentUserProfileId();
+        $targetProfileId = strtoupper(trim((string) ($targetUser->profile_id ?? '')));
+
+        if ($currentProfileId === '' || $targetProfileId !== $currentProfileId) {
+            abort(403, 'คุณไม่มีสิทธิ์เข้าถึงหรือจัดการผู้ใช้งานนอก Profile ID ของตนเอง');
+        }
+    }
+
     /**
      * Display a listing of the users (Supports DataTables Server-Side AJAX).
      */
@@ -32,9 +87,10 @@ class UserController extends Controller
             $orderDir = strtolower((string) $request->input('order.0.dir', 'desc')) === 'asc' ? 'asc' : 'desc';
 
             $hasNameColumn = Schema::hasColumn('users', 'name');
-            $query = User::with('roles');
+            $baseQuery = $this->applyProfileScope(User::query());
 
-            $recordsTotal = User::count();
+            $recordsTotal = (clone $baseQuery)->count();
+            $query = (clone $baseQuery)->with('roles');
 
             // Search across all relevant user fields
             if ($searchValue !== '') {
@@ -85,6 +141,8 @@ class UserController extends Controller
 
             $users = $query->skip($start)->take($length)->get();
             $currentUserId = auth()->id();
+            $canEdit = $request->user()?->can('EditUserList') ?? false;
+            $canDelete = $request->user()?->can('DeleteUserList') ?? false;
 
             $data = [];
             foreach ($users as $index => $user) {
@@ -148,36 +206,43 @@ class UserController extends Controller
                     ? '<span class="text-muted" style="font-size: 13px;">' . $user->created_at->format('d/m/Y H:i') . '</span>'
                     : '<span class="text-muted">-</span>';
 
-                // Action column HTML (Edit & Delete buttons)
-                $editUrl = route('users.edit', $user->id);
-                $deleteUrl = route('users.destroy', $user->id);
-                $csrfToken = csrf_token();
+                // Action column HTML (Edit & Delete buttons controlled by EditUserList / DeleteUserList permissions)
+                $actionButtons = [];
 
-                if ($currentUserId !== null && (int) $currentUserId === (int) $user->id) {
-                    $deleteBtnHtml = '
-                        <span class="d-inline-block" title="ไม่สามารถลบบัญชีที่กำลังใช้งานอยู่ได้">
-                            <button type="button" class="btn-action btn-action-delete disabled opacity-50" disabled style="cursor: not-allowed;">
-                                <i class="bi bi-trash"></i>
-                            </button>
-                        </span>';
-                } else {
-                    $deleteBtnHtml = '
-                        <form action="' . $deleteUrl . '" method="POST" class="d-inline form-delete-user" data-user-name="' . e($displayName) . '">
-                            <input type="hidden" name="_token" value="' . $csrfToken . '">
-                            <input type="hidden" name="_method" value="DELETE">
-                            <button type="submit" class="btn-action btn-action-delete" title="ลบผู้ใช้">
-                                <i class="bi bi-trash"></i>
-                            </button>
-                        </form>';
-                }
-
-                $actionHtml = '
-                    <div class="d-flex justify-content-center align-items-center gap-1.5">
+                if ($canEdit) {
+                    $editUrl = route('users.edit', $user->id);
+                    $actionButtons[] = '
                         <a href="' . $editUrl . '" class="btn-action btn-action-edit" title="แก้ไขข้อมูลผู้ใช้">
                             <i class="bi bi-pencil-square"></i>
-                        </a>
-                        ' . $deleteBtnHtml . '
-                    </div>';
+                        </a>';
+                }
+
+                if ($canDelete) {
+                    $deleteUrl = route('users.destroy', $user->id);
+                    $csrfToken = csrf_token();
+
+                    if ($currentUserId !== null && (int) $currentUserId === (int) $user->id) {
+                        $actionButtons[] = '
+                            <span class="d-inline-block" title="ไม่สามารถลบบัญชีที่กำลังใช้งานอยู่ได้">
+                                <button type="button" class="btn-action btn-action-delete disabled opacity-50" disabled style="cursor: not-allowed;">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                            </span>';
+                    } else {
+                        $actionButtons[] = '
+                            <form action="' . $deleteUrl . '" method="POST" class="d-inline form-delete-user" data-user-name="' . e($displayName) . '">
+                                <input type="hidden" name="_token" value="' . $csrfToken . '">
+                                <input type="hidden" name="_method" value="DELETE">
+                                <button type="submit" class="btn-action btn-action-delete" title="ลบผู้ใช้">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                            </form>';
+                    }
+                }
+
+                $actionHtml = !empty($actionButtons)
+                    ? '<div class="d-flex justify-content-center align-items-center gap-1.5">' . implode('', $actionButtons) . '</div>'
+                    : '<span class="text-muted small">-</span>';
 
                 $data[] = [
                     'no' => $start + $index + 1,
@@ -297,13 +362,14 @@ class UserController extends Controller
 
             return redirect()
                 ->route('users.index')
-                ->with('success', 'สร้างผู้ใช้งานเรียบร้อยแล้ว (User created successfully)');
+                ->with('success', 'สร้างผู้ใช้งานสำเร็จ');
         } catch (\Exception $e) {
             DB::rollBack();
+            Log::error('Failed to create user: ' . $e->getMessage(), ['exception' => $e]);
 
             return back()
                 ->withInput()
-                ->with('error', 'เกิดข้อผิดพลาดในการสร้างผู้ใช้งาน: ' . $e->getMessage());
+                ->with('error', 'เกิดข้อผิดพลาดในการสร้างผู้ใช้งาน กรุณาลองใหม่อีกครั้ง');
         }
     }
 
@@ -313,6 +379,7 @@ class UserController extends Controller
     public function edit(int|string $id): View
     {
         $user = User::findOrFail($id);
+        $this->ensureCanAccessUser($user);
         $roles = Role::orderBy('name')->pluck('name', 'name')->all();
         $userRole = $user->roles->pluck('name', 'name')->first();
         $directPermissionsCount = $user->getDirectPermissions()->count();
@@ -327,6 +394,7 @@ class UserController extends Controller
     public function update(Request $request, int|string $id): RedirectResponse
     {
         $user = User::findOrFail($id);
+        $this->ensureCanAccessUser($user);
 
         // Backward compatibility if 'name' is submitted without 'firstname'
         if (!$request->filled('firstname') && $request->filled('name')) {
@@ -429,13 +497,14 @@ class UserController extends Controller
 
             return redirect()
                 ->route('users.index')
-                ->with('success', 'อัปเดตข้อมูลผู้ใช้งานเรียบร้อยแล้ว (User updated successfully)');
+                ->with('success', 'อัปเดตข้อมูลผู้ใช้งานสำเร็จ');
         } catch (\Exception $e) {
             DB::rollBack();
+            Log::error('Failed to update user: ' . $e->getMessage(), ['user_id' => $id, 'exception' => $e]);
 
             return back()
                 ->withInput()
-                ->with('error', 'เกิดข้อผิดพลาดในการอัปเดตข้อมูลผู้ใช้งาน: ' . $e->getMessage());
+                ->with('error', 'เกิดข้อผิดพลาดในการอัปเดตข้อมูลผู้ใช้งาน กรุณาลองใหม่อีกครั้ง');
         }
     }
 
@@ -445,6 +514,7 @@ class UserController extends Controller
     public function destroy(int|string $id): RedirectResponse
     {
         $user = User::findOrFail($id);
+        $this->ensureCanAccessUser($user);
 
         // Prevent deleting current user
         if (auth()->check() && (int) auth()->id() === (int) $user->id) {
@@ -460,13 +530,14 @@ class UserController extends Controller
 
             return redirect()
                 ->route('users.index')
-                ->with('success', 'ลบผู้ใช้งานเรียบร้อยแล้ว (User deleted successfully)');
+                ->with('success', 'ลบผู้ใช้งานสำเร็จ');
         } catch (\Exception $e) {
             DB::rollBack();
+            Log::error('Failed to delete user: ' . $e->getMessage(), ['user_id' => $id, 'exception' => $e]);
 
             return redirect()
                 ->route('users.index')
-                ->with('error', 'เกิดข้อผิดพลาดในการลบผู้ใช้งาน: ' . $e->getMessage());
+                ->with('error', 'เกิดข้อผิดพลาดในการลบผู้ใช้งาน กรุณาลองใหม่อีกครั้ง');
         }
     }
 }
