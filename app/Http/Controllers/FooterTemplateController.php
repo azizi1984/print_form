@@ -4,7 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\FooterTemplate;
 use App\Models\FooterTemplateItem;
-use App\Models\SysfieldEx;
+use App\Models\Sysfield;
 
 class FooterTemplateController extends BaseTemplateController
 {
@@ -50,6 +50,6 @@ class FooterTemplateController extends BaseTemplateController
 
     protected function getAvailableFields(bool $forceRefresh)
     {
-        return SysfieldEx::getFooterFields($forceRefresh);
+        return Sysfield::getFooterFields($forceRefresh);
     }
 }

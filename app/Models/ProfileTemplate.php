@@ -11,8 +11,6 @@ class ProfileTemplate extends Model
 
     protected $table = 'profile_templates';
     protected $primaryKey = 'profile_template_id';
-    protected $keyType = 'string';
-    public $incrementing = false;
     protected $fillable = [
         'profile_id',
         'profile_template_name',

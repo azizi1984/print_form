@@ -4,7 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\HeaderTemplate;
 use App\Models\HeaderTemplateItem;
-use App\Models\SysfieldEx;
+use App\Models\Sysfield;
 
 class HeaderTemplateController extends BaseTemplateController
 {
@@ -50,6 +50,6 @@ class HeaderTemplateController extends BaseTemplateController
 
     protected function getAvailableFields(bool $forceRefresh)
     {
-        return SysfieldEx::getHeaderFields($forceRefresh);
+        return Sysfield::getHeaderFields($forceRefresh);
     }
 }

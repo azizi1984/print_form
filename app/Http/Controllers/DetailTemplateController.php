@@ -4,7 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\DetailTemplate;
 use App\Models\DetailTemplateItem;
-use App\Models\SysfieldEx;
+use App\Models\Sysfield;
 
 class DetailTemplateController extends BaseTemplateController
 {
@@ -50,6 +50,6 @@ class DetailTemplateController extends BaseTemplateController
 
     protected function getAvailableFields(bool $forceRefresh)
     {
-        return SysfieldEx::getDetailFields($forceRefresh);
+        return Sysfield::getDetailFields($forceRefresh);
     }
 }
