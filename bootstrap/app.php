@@ -8,6 +8,7 @@ use Illuminate\Auth\AuthenticationException;
 use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 use App\Enums\Status;
 use App\Http\Middleware\EnsureApplicationPartner;
+use App\Http\Middleware\EnsureCentralProfile;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -29,6 +30,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'permission' => \Spatie\Permission\Middleware\PermissionMiddleware::class,
             'role_or_permission' => \Spatie\Permission\Middleware\RoleOrPermissionMiddleware::class,
             'partner.api' => EnsureApplicationPartner::class,
+            'central.profile' => EnsureCentralProfile::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

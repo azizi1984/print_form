@@ -15,7 +15,7 @@ class ApplicationPartner extends Authenticatable
     protected $primaryKey = 'application_id';
     public $incrementing = false;
     protected $keyType = 'string';
-    public $timestamps = false;
+    public $timestamps = true;
 
     protected $fillable = [
         'application_id',

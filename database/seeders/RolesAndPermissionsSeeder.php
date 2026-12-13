@@ -19,6 +19,12 @@ class RolesAndPermissionsSeeder extends Seeder
 
         // Standard permissions list
         $permissions = [
+            // Application Partners management
+            'application_partners.view',
+            'application_partners.create',
+            'application_partners.edit',
+            'application_partners.delete',
+
             // User management
             'users.view',
             'users.create',
@@ -61,6 +67,7 @@ class RolesAndPermissionsSeeder extends Seeder
         // Admin
         $admin = Role::firstOrCreate(['name' => 'Admin', 'guard_name' => 'web']);
         $admin->syncPermissions([
+            'application_partners.view', 'application_partners.create', 'application_partners.edit',
             'users.view', 'users.create', 'users.edit',
             'roles.view', 'roles.create', 'roles.edit',
             'permissions.view',

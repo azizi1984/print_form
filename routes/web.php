@@ -2,6 +2,7 @@
 
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Auth;
+use App\Http\Controllers\ApplicationPartnerController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\RoleController;
@@ -52,6 +53,15 @@ Route::middleware(['auth'])->group(function () {
         Route::get('/{permission}/edit', 'edit')->name('edit')->middleware('role_or_permission:Super Admin|Admin|permissions.edit|EditPermission');
         Route::match(['put', 'patch'], '/{permission}', 'update')->name('update')->middleware('role_or_permission:Super Admin|Admin|permissions.edit|EditPermission');
         Route::delete('/{permission}', 'destroy')->name('destroy')->middleware('role_or_permission:Super Admin|Admin|permissions.delete|DeletePermission');
+    });
+
+    // Application Partners Management (Restricted to Central Profile ZZ00 + Role/Permission Middleware)
+    Route::controller(ApplicationPartnerController::class)->prefix('application-partners')->name('application-partners.')->middleware('central.profile')->group(function () {
+        Route::get('/', 'index')->name('index')->middleware('role_or_permission:Super Admin|Admin|application_partners.view|ApplicationPartnersMenu|settings.view');
+        Route::get('/create', 'create')->name('create')->middleware('role_or_permission:Super Admin|Admin|application_partners.create|CreateApplicationPartner|settings.edit');
+        Route::post('/', 'store')->name('store')->middleware('role_or_permission:Super Admin|Admin|application_partners.create|CreateApplicationPartner|settings.edit');
+        Route::get('/{applicationPartner}/edit', 'edit')->name('edit')->middleware('role_or_permission:Super Admin|Admin|application_partners.edit|EditApplicationPartner|settings.edit');
+        Route::match(['put', 'patch'], '/{applicationPartner}', 'update')->name('update')->middleware('role_or_permission:Super Admin|Admin|application_partners.edit|EditApplicationPartner|settings.edit');
     });
 
     // Users Management (Enforced by Spatie Role/Permission Middleware)
