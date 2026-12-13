@@ -28,14 +28,22 @@
                         @php
                             $authUser = Auth::user();
                             $isCentralProfile = $authUser && strtoupper(trim((string) ($authUser->profile_id ?? ''))) === 'ZZ00';
-                            $canManageApplicationPartners = $isCentralProfile && ($authUser->hasAnyRole(['Super Admin', 'Admin']) || $authUser->hasAnyPermission(['application_partners.view', 'ApplicationPartnersMenu', 'settings.view']));
-                            $canManageUsers = $authUser && ($authUser->hasAnyRole(['Super Admin', 'Admin']) || $authUser->hasAnyPermission(['users.view', 'UsersMenu', 'ViewUser']));
+                            $canManageApplicationPartners = $isCentralProfile && $authUser->can('ApplicationPartners');
+                            $canManageCompanyProfiles = $isCentralProfile && $authUser->can('CompanyProfile');
+                            $canManageUsers = $authUser && $authUser->can('UserList');
                             $canManageRoles = $authUser && ($authUser->hasAnyRole(['Super Admin', 'Admin']) || $authUser->hasAnyPermission(['roles.view', 'RolesMenu', 'ViewRole', 'RoleManagement', 'permissions.view', 'ViewPermission']));
                         @endphp
                         @if($canManageApplicationPartners)
                         <li>
                             <a class="dropdown-item d-flex align-items-center" href="{{ route('application-partners.index') }}">
                                 <i class="bi bi-plug me-2 text-muted"></i> Application Partners
+                            </a>
+                        </li>
+                        @endif
+                        @if($canManageCompanyProfiles)
+                        <li>
+                            <a class="dropdown-item d-flex align-items-center" href="{{ route('company-profiles.index') }}">
+                                <i class="bi bi-building me-2 text-muted"></i> Company Profile
                             </a>
                         </li>
                         @endif
@@ -53,7 +61,7 @@
                             </a>
                         </li>
                         @endif
-                        @if($canManageApplicationPartners || $canManageUsers || $canManageRoles)
+                        @if($canManageApplicationPartners || $canManageCompanyProfiles || $canManageUsers || $canManageRoles)
                         <li><hr class="dropdown-divider my-1"></li>
                         @endif
                         <li>
@@ -116,9 +124,9 @@
                 </ul>
             </li>
             @endcanany
-            @if($canManageApplicationPartners || $canManageUsers || $canManageRoles)
+            @if($canManageApplicationPartners || $canManageCompanyProfiles || $canManageUsers || $canManageRoles)
             <li class="nav-item dropdown">
-                <a class="nav-link dropdown-toggle {{ request()->is('application-partners*') || request()->is('users*') || request()->is('roles*') || request()->is('permissions*') ? 'active' : '' }}" href="#" id="systemSettingsDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                <a class="nav-link dropdown-toggle {{ request()->is('application-partners*') || request()->is('company-profiles*') || request()->is('users*') || request()->is('roles*') || request()->is('permissions*') ? 'active' : '' }}" href="#" id="systemSettingsDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
                     <i class="bi bi-gear"></i> System Settings
                 </a>
 
@@ -127,6 +135,13 @@
                     <li>
                         <a class="dropdown-item d-flex align-items-center {{ request()->is('application-partners*') ? 'active' : '' }}" href="{{ route('application-partners.index') }}">
                             <i class="bi bi-plug me-2 text-muted"></i> Application Partners
+                        </a>
+                    </li>
+                    @endif
+                    @if($canManageCompanyProfiles)
+                    <li>
+                        <a class="dropdown-item d-flex align-items-center {{ request()->is('company-profiles*') ? 'active' : '' }}" href="{{ route('company-profiles.index') }}">
+                            <i class="bi bi-building me-2 text-muted"></i> Company Profile
                         </a>
                     </li>
                     @endif

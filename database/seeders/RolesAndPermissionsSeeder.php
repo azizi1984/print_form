@@ -2,9 +2,9 @@
 
 namespace Database\Seeders;
 
+use App\Models\Permission;
 use Illuminate\Database\Seeder;
 use Spatie\Permission\Models\Role;
-use Spatie\Permission\Models\Permission;
 use Spatie\Permission\PermissionRegistrar;
 
 class RolesAndPermissionsSeeder extends Seeder
@@ -19,12 +19,6 @@ class RolesAndPermissionsSeeder extends Seeder
 
         // Standard permissions list
         $permissions = [
-            // Application Partners management
-            'application_partners.view',
-            'application_partners.create',
-            'application_partners.edit',
-            'application_partners.delete',
-
             // User management
             'users.view',
             'users.create',
@@ -58,6 +52,53 @@ class RolesAndPermissionsSeeder extends Seeder
             Permission::firstOrCreate(['name' => $permission, 'guard_name' => 'web']);
         }
 
+        // Application Partners menu & action permissions (tree hierarchy)
+        $appPartnersMenu = Permission::firstOrCreate(
+            ['name' => 'ApplicationPartners', 'guard_name' => 'web']
+        );
+        Permission::updateOrCreate(
+            ['name' => 'CreateApplicationPartner', 'guard_name' => 'web'],
+            ['parent_id' => $appPartnersMenu->id, 'order' => 1]
+        );
+        Permission::updateOrCreate(
+            ['name' => 'EditApplicationPartner', 'guard_name' => 'web'],
+            ['parent_id' => $appPartnersMenu->id, 'order' => 2]
+        );
+
+        // Company Profile menu & action permissions (tree hierarchy)
+        $companyProfileMenu = Permission::firstOrCreate(
+            ['name' => 'CompanyProfile', 'guard_name' => 'web']
+        );
+        Permission::updateOrCreate(
+            ['name' => 'CreateCompanyProfile', 'guard_name' => 'web'],
+            ['parent_id' => $companyProfileMenu->id, 'order' => 1]
+        );
+        Permission::updateOrCreate(
+            ['name' => 'EditCompanyProfile', 'guard_name' => 'web'],
+            ['parent_id' => $companyProfileMenu->id, 'order' => 2]
+        );
+        Permission::updateOrCreate(
+            ['name' => 'DeleteCompanyProfile', 'guard_name' => 'web'],
+            ['parent_id' => $companyProfileMenu->id, 'order' => 3]
+        );
+
+        // User List menu & action permissions (tree hierarchy)
+        $userListMenu = Permission::firstOrCreate(
+            ['name' => 'UserList', 'guard_name' => 'web']
+        );
+        Permission::updateOrCreate(
+            ['name' => 'CreateUserlist', 'guard_name' => 'web'],
+            ['parent_id' => $userListMenu->id, 'order' => 1]
+        );
+        Permission::updateOrCreate(
+            ['name' => 'EditUserList', 'guard_name' => 'web'],
+            ['parent_id' => $userListMenu->id, 'order' => 2]
+        );
+        Permission::updateOrCreate(
+            ['name' => 'DeleteUserList', 'guard_name' => 'web'],
+            ['parent_id' => $userListMenu->id, 'order' => 3]
+        );
+
         // Create Roles and Assign Permissions
 
         // Super Admin
@@ -67,7 +108,9 @@ class RolesAndPermissionsSeeder extends Seeder
         // Admin
         $admin = Role::firstOrCreate(['name' => 'Admin', 'guard_name' => 'web']);
         $admin->syncPermissions([
-            'application_partners.view', 'application_partners.create', 'application_partners.edit',
+            'ApplicationPartners', 'CreateApplicationPartner', 'EditApplicationPartner',
+            'CompanyProfile', 'CreateCompanyProfile', 'EditCompanyProfile', 'DeleteCompanyProfile',
+            'UserList', 'CreateUserlist', 'EditUserList', 'DeleteUserList',
             'users.view', 'users.create', 'users.edit',
             'roles.view', 'roles.create', 'roles.edit',
             'permissions.view',

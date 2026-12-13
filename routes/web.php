@@ -4,6 +4,7 @@ use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Auth;
 use App\Http\Controllers\ApplicationPartnerController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\CompanyProfileController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\RoleController;
 use App\Http\Controllers\PermissionController;
@@ -57,21 +58,31 @@ Route::middleware(['auth'])->group(function () {
 
     // Application Partners Management (Restricted to Central Profile ZZ00 + Role/Permission Middleware)
     Route::controller(ApplicationPartnerController::class)->prefix('application-partners')->name('application-partners.')->middleware('central.profile')->group(function () {
-        Route::get('/', 'index')->name('index')->middleware('role_or_permission:Super Admin|Admin|application_partners.view|ApplicationPartnersMenu|settings.view');
-        Route::get('/create', 'create')->name('create')->middleware('role_or_permission:Super Admin|Admin|application_partners.create|CreateApplicationPartner|settings.edit');
-        Route::post('/', 'store')->name('store')->middleware('role_or_permission:Super Admin|Admin|application_partners.create|CreateApplicationPartner|settings.edit');
-        Route::get('/{applicationPartner}/edit', 'edit')->name('edit')->middleware('role_or_permission:Super Admin|Admin|application_partners.edit|EditApplicationPartner|settings.edit');
-        Route::match(['put', 'patch'], '/{applicationPartner}', 'update')->name('update')->middleware('role_or_permission:Super Admin|Admin|application_partners.edit|EditApplicationPartner|settings.edit');
+        Route::get('/', 'index')->name('index')->middleware('role_or_permission:Super Admin|ApplicationPartners');
+        Route::get('/create', 'create')->name('create')->middleware('role_or_permission:Super Admin|CreateApplicationPartner');
+        Route::post('/', 'store')->name('store')->middleware('role_or_permission:Super Admin|CreateApplicationPartner');
+        Route::get('/{applicationPartner}/edit', 'edit')->name('edit')->middleware('role_or_permission:Super Admin|EditApplicationPartner');
+        Route::match(['put', 'patch'], '/{applicationPartner}', 'update')->name('update')->middleware('role_or_permission:Super Admin|EditApplicationPartner');
+    });
+
+    // Company Profiles Management (Restricted to Central Profile ZZ00 + Role/Permission Middleware)
+    Route::controller(CompanyProfileController::class)->prefix('company-profiles')->name('company-profiles.')->middleware('central.profile')->group(function () {
+        Route::get('/', 'index')->name('index')->middleware('role_or_permission:Super Admin|CompanyProfile');
+        Route::get('/create', 'create')->name('create')->middleware('role_or_permission:Super Admin|CreateCompanyProfile');
+        Route::post('/', 'store')->name('store')->middleware('role_or_permission:Super Admin|CreateCompanyProfile');
+        Route::get('/{companyProfile}/edit', 'edit')->name('edit')->middleware('role_or_permission:Super Admin|EditCompanyProfile');
+        Route::match(['put', 'patch'], '/{companyProfile}', 'update')->name('update')->middleware('role_or_permission:Super Admin|EditCompanyProfile');
+        Route::delete('/{companyProfile}', 'destroy')->name('destroy')->middleware('role_or_permission:Super Admin|DeleteCompanyProfile');
     });
 
     // Users Management (Enforced by Spatie Role/Permission Middleware)
     Route::controller(UserController::class)->prefix('users')->name('users.')->group(function () {
-        Route::get('/', 'index')->name('index')->middleware('role_or_permission:Super Admin|Admin|users.view|UsersMenu|ViewUser');
-        Route::get('/create', 'create')->name('create')->middleware('role_or_permission:Super Admin|Admin|users.create|CreateUser');
-        Route::post('/', 'store')->name('store')->middleware('role_or_permission:Super Admin|Admin|users.create|CreateUser');
-        Route::get('/{user}/edit', 'edit')->name('edit')->middleware('role_or_permission:Super Admin|Admin|users.edit|EditUser');
-        Route::match(['put', 'patch'], '/{user}', 'update')->name('update')->middleware('role_or_permission:Super Admin|Admin|users.edit|EditUser');
-        Route::delete('/{user}', 'destroy')->name('destroy')->middleware('role_or_permission:Super Admin|Admin|users.delete|DeleteUser');
+        Route::get('/', 'index')->name('index')->middleware('role_or_permission:Super Admin|UserList');
+        Route::get('/create', 'create')->name('create')->middleware('role_or_permission:Super Admin|CreateUserlist');
+        Route::post('/', 'store')->name('store')->middleware('role_or_permission:Super Admin|CreateUserlist');
+        Route::get('/{user}/edit', 'edit')->name('edit')->middleware('role_or_permission:Super Admin|EditUserList');
+        Route::match(['put', 'patch'], '/{user}', 'update')->name('update')->middleware('role_or_permission:Super Admin|EditUserList');
+        Route::delete('/{user}', 'destroy')->name('destroy')->middleware('role_or_permission:Super Admin|DeleteUserList');
     });
 
     // dashboard
