@@ -20,12 +20,12 @@ class UserListProfileScopeTest extends TestCase
         parent::setUp();
         app(PermissionRegistrar::class)->forgetCachedPermissions();
 
-        foreach (['UserList', 'CreateUserlist', 'EditUserList', 'DeleteUserList'] as $perm) {
+        foreach (['UserList', 'CreateUserList', 'EditUserList', 'DeleteUserList'] as $perm) {
             Permission::firstOrCreate(['name' => $perm, 'guard_name' => 'web']);
         }
 
         $adminRole = Role::firstOrCreate(['name' => 'Admin', 'guard_name' => 'web']);
-        $adminRole->syncPermissions(['UserList', 'CreateUserlist', 'EditUserList', 'DeleteUserList']);
+        $adminRole->syncPermissions(['UserList', 'CreateUserList', 'EditUserList', 'DeleteUserList']);
 
         Role::firstOrCreate(['name' => 'User', 'guard_name' => 'web']);
     }
@@ -161,8 +161,8 @@ class UserListProfileScopeTest extends TestCase
         $this->actingAs($viewerOnly)->get(route('users.edit', $targetUser->id))->assertStatus(403);
         $this->actingAs($viewerOnly)->delete(route('users.destroy', $targetUser->id))->assertStatus(403);
 
-        // Grant CreateUserlist, EditUserList, DeleteUserList and verify visibility & access
-        $viewerOnly->givePermissionTo(['CreateUserlist', 'EditUserList', 'DeleteUserList']);
+        // Grant CreateUserList, EditUserList, DeleteUserList and verify visibility & access
+        $viewerOnly->givePermissionTo(['CreateUserList', 'EditUserList', 'DeleteUserList']);
 
         $indexWithCreate = $this->actingAs($viewerOnly)
             ->get(route('users.index'))

@@ -87,7 +87,7 @@ class RolesAndPermissionsSeeder extends Seeder
             ['name' => 'UserList', 'guard_name' => 'web']
         );
         Permission::updateOrCreate(
-            ['name' => 'CreateUserlist', 'guard_name' => 'web'],
+            ['name' => 'CreateUserList', 'guard_name' => 'web'],
             ['parent_id' => $userListMenu->id, 'order' => 1]
         );
         Permission::updateOrCreate(
@@ -110,7 +110,7 @@ class RolesAndPermissionsSeeder extends Seeder
         $admin->syncPermissions([
             'ApplicationPartners', 'CreateApplicationPartner', 'EditApplicationPartner',
             'CompanyProfile', 'CreateCompanyProfile', 'EditCompanyProfile', 'DeleteCompanyProfile',
-            'UserList', 'CreateUserlist', 'EditUserList', 'DeleteUserList',
+            'UserList', 'CreateUserList', 'EditUserList', 'DeleteUserList',
             'users.view', 'users.create', 'users.edit',
             'roles.view', 'roles.create', 'roles.edit',
             'permissions.view',

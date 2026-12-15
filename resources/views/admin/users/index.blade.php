@@ -11,7 +11,7 @@
             </h5>
             <small class="text-muted">รายการผู้ใช้งานทั้งหมดในระบบและการจัดการสิทธิ์</small>
         </div>
-        @can('CreateUserlist')
+        @can('CreateUserList')
         <a href="{{ route('users.create') }}" class="btn btn-primary btn-sm px-3 shadow-sm rounded-pill">
             <i class="bi bi-person-plus me-1"></i> Create New User
         </a>

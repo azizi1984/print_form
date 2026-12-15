@@ -78,8 +78,8 @@ Route::middleware(['auth'])->group(function () {
     // Users Management (Enforced by Spatie Role/Permission Middleware)
     Route::controller(UserController::class)->prefix('users')->name('users.')->group(function () {
         Route::get('/', 'index')->name('index')->middleware('role_or_permission:Super Admin|UserList');
-        Route::get('/create', 'create')->name('create')->middleware('role_or_permission:Super Admin|CreateUserlist');
-        Route::post('/', 'store')->name('store')->middleware('role_or_permission:Super Admin|CreateUserlist');
+        Route::get('/create', 'create')->name('create')->middleware('role_or_permission:Super Admin|CreateUserList');
+        Route::post('/', 'store')->name('store')->middleware('role_or_permission:Super Admin|CreateUserList');
         Route::get('/{user}/edit', 'edit')->name('edit')->middleware('role_or_permission:Super Admin|EditUserList');
         Route::match(['put', 'patch'], '/{user}', 'update')->name('update')->middleware('role_or_permission:Super Admin|EditUserList');
         Route::delete('/{user}', 'destroy')->name('destroy')->middleware('role_or_permission:Super Admin|DeleteUserList');
